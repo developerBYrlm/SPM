@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 import DataTable from "react-data-table-component";
 import StudentButtonForFaculty from "./StudentButtonForFaculty";
+import Avatar from "../common/Avatar";
 import "../Dashboard/list.css";
 import "../Dashboard/ViewActionButton/ViewActionButton.css";
 
@@ -15,7 +16,7 @@ const FacultyList = () => {
   const fetchFacultyProfile = async () => {
     try {
       const res = await axios.get(
-        "https://spm-1-u37a.onrender.com/api/auth/me",
+        "http://localhost:8000/api/auth/me",
         { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } }
       );
 
@@ -40,14 +41,8 @@ const FacultyList = () => {
     { name: "Student ID", selector: (row) => row.studentId, sortable: true, grow: 1.3, minWidth: "130px" },
     {
       name: "Image",
-      cell: (row) => (
-        <img
-          src={row.profileImage || "/default.png"}
-          alt="IMG"
-          className="student-image"
-        />
-      ),
-      width: "70px",
+      cell: (row) => <Avatar src={row.profileImage} alt={row.name} />,
+      width: "86px",
       center: true,
     },
     { name: "Name", selector: (row) => row.name, sortable: true, grow: 2, minWidth: "150px" },
@@ -67,7 +62,7 @@ const FacultyList = () => {
 
       try {
         const res = await axios.get(
-          "https://spm-1-u37a.onrender.com/api/students",
+          "http://localhost:8000/api/students",
           { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } }
         );
 
@@ -80,7 +75,7 @@ const FacultyList = () => {
               name: student.user?.name || "N/A",
               department: student.user?.department,
               profileImage: student.user?.profileImage
-                ? `https://spm-1-u37a.onrender.com/imageUploads/uploads/${student.user.profileImage}`
+                ? `http://localhost:8000/imageUploads/uploads/${student.user.profileImage}`
                 : "",
             }))
           );

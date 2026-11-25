@@ -15,7 +15,7 @@ const AApprove = () => {
 
   const fetchACADProfile = async () => {
     try {
-      const res = await axios.get("https://spm-1-u37a.onrender.com/api/auth/me", {
+      const res = await axios.get("http://localhost:8000/api/auth/me", {
         headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
       });
 
@@ -50,6 +50,30 @@ const AApprove = () => {
       center: true,
       cell: (row) => <span style={{ textTransform: 'capitalize' }}>{row.missedExamType}</span>
     },
+    {
+      name: "Total Fine",
+      selector: (row) => row.totalFine ?? 0,
+      sortable: true,
+      grow: 1.1,
+      minWidth: "120px",
+      center: true,
+      cell: (row) => (
+        <span
+          style={{
+            background: "linear-gradient(135deg, rgba(245, 158, 11, 0.25), rgba(251, 191, 36, 0.15))",
+            border: "1.5px solid #f59e0b",
+            color: "#fde68a",
+            fontWeight: "800",
+            padding: "4px 12px",
+            borderRadius: "9999px",
+            fontSize: "13px",
+            boxShadow: "0 0 12px rgba(245, 158, 11, 0.25)",
+          }}
+        >
+          {row.totalFine ?? 0} Tk
+        </span>
+      ),
+    },
     { name: "Status", selector: (row) => row.authorityStatus, sortable: true, grow: 1.3, minWidth: "135px", center: true },
     {
       name: "Action",
@@ -68,7 +92,7 @@ const AApprove = () => {
   const fetchApplications = async () => {
     setLoading(true);
     try {
-      const res = await axios.get("https://spm-1-u37a.onrender.com/api/student-application", {
+      const res = await axios.get("http://localhost:8000/api/student-application", {
         headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
       });
 

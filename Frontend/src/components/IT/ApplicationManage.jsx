@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
 import DataTable from "react-data-table-component";
+import { useToast } from "../../context/ToastContext";
 import StudentApplicationButtons from "./ActionButtons/ApplicationManageButtons";
 import "../Dashboard/list.css";
 import "../Dashboard/studentButtons.css";
@@ -10,6 +11,7 @@ const ApplicationManage = () => {
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
+  const toast = useToast();
 
   // Get all applications
   const fetchApplications = async () => {
@@ -17,7 +19,7 @@ const ApplicationManage = () => {
 
     try {
       const res = await axios.get(
-        "https://spm-1-u37a.onrender.com/api/student-application",
+        "http://localhost:8000/api/student-application",
         { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } }
       );
 
@@ -43,7 +45,7 @@ const ApplicationManage = () => {
   // Remove all applications
   const handleRemoveAll = async () => {
     if (filteredApplications.length === 0) {
-      alert("No applications found to remove.");
+      toast.warning("No applications found to remove.");
       return;
     }
 
@@ -61,17 +63,17 @@ const ApplicationManage = () => {
 
     try {
       const res = await axios.delete(
-        "https://spm-1-u37a.onrender.com/api/student-application/application-remove-all",
+        "http://localhost:8000/api/student-application/application-remove-all",
         { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } }
       );
 
       if (res.data.success) {
-        alert("All applications have been successfully removed.");
+        toast.success("All applications have been successfully removed.");
         fetchApplications();
       }
     } catch (err) {
       console.error(err);
-      alert("Failed to remove all applications.");
+      toast.error("Failed to remove all applications.");
     } finally {
       setLoading(false);
     }

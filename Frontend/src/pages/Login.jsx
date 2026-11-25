@@ -22,7 +22,7 @@ const Login = () => {
 
     try {
       const response = await axios.post(
-        "https://spm-1-u37a.onrender.com/api/auth/login",
+        "http://localhost:8000/api/auth/login",
         { email, password }
       );
 

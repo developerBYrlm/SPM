@@ -53,7 +53,7 @@ const ITSidebar = () =>  {
           <li>
             <NavLink to="/IT-dashboard/authority" className="sidebar-item custom-hover">
               <i className="fa-solid fa-chalkboard-user"></i>
-              <span>Department Head</span>
+              <span>Authority</span>
             </NavLink>
           </li>
           

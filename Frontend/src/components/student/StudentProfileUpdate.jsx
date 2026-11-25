@@ -1,12 +1,15 @@
 import axios from 'axios';
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useToast } from '../../context/ToastContext';
+import PasswordInput from '../common/PasswordInput';
 import '../Dashboard/add.css'
 import '../Dashboard/ViewActionButton/ViewActionButton.css'
 
 
 const StudentProfileUpdate = () => {
   const navigate = useNavigate()
+  const toast = useToast()
   const { id } = useParams()
   const [loading, setLoading] = useState(true)
 
@@ -23,7 +26,7 @@ const StudentProfileUpdate = () => {
     const fetchStudent = async () => {
       try {
         const res = await axios.get(
-          `https://spm-1-u37a.onrender.com/api/students/view/${id}`,
+          `http://localhost:8000/api/students/view/${id}`,
           {
             headers: {
               Authorization: `Bearer ${localStorage.getItem("token")}`
@@ -75,7 +78,7 @@ const StudentProfileUpdate = () => {
 
     const token = localStorage.getItem("token")
     if (!token) {
-      alert("Unauthorized.")
+      toast.error("Unauthorized.")
       return
     }
 
@@ -88,7 +91,7 @@ const StudentProfileUpdate = () => {
 
     try {
       const res = await axios.post(
-        `https://spm-1-u37a.onrender.com/api/students/edit/${id}`,
+        `http://localhost:8000/api/students/edit/${id}`,
         formDataObj,
         {
           headers: {
@@ -98,13 +101,13 @@ const StudentProfileUpdate = () => {
       )
 
       if (res.data.success) {
-        alert("Account update successfully")
+        toast.success("Account updated successfully")
         navigate("/student-dashboard")
       }
 
     } catch (error) {
       console.error(error)
-      alert(
+      toast.error(
         error.response?.data?.error ||
         "Server error occurred"
       )
@@ -158,7 +161,7 @@ const StudentProfileUpdate = () => {
 
           <div className="form-group">
             <label>Update Password</label>
-            <input type="password" minLength={6} placeholder='Include letters, symbol & numbers' name="password" onChange={handleChange} />
+            <PasswordInput onChange={handleChange} />
           </div>
 
           <div className="form-group">

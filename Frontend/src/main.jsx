@@ -3,10 +3,13 @@ import { createRoot } from 'react-dom/client'
 
 import App from './App.jsx'
 import AuthContext from './context/authContext.jsx'
+import { ToastProvider } from './context/ToastContext.jsx'
 
 
 createRoot(document.getElementById('root')).render(
-  <AuthContext>
-    <App />
-  </AuthContext>
+  <ToastProvider>
+    <AuthContext>
+      <App />
+    </AuthContext>
+  </ToastProvider>
 )

@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from "react";
+import { useToast } from "../../context/ToastContext";
 import "./add.css";
 
 const ExamDateTime = () => {
+  const toast = useToast();
   const [formData, setFormData] = useState({
     applicationDeadlineDate: "",
     applicationDeadlineText: "",
@@ -29,7 +31,7 @@ const ExamDateTime = () => {
     const fetchExamSchedule = async () => {
       try {
         const response = await fetch(
-          "https://spm-1-u37a.onrender.com/api/exam-schedule",
+          "http://localhost:8000/api/exam-schedule",
           {
             method: "GET",
             headers: {
@@ -81,7 +83,7 @@ const ExamDateTime = () => {
 
     try {
       const response = await fetch(
-        "https://spm-1-u37a.onrender.com/api/exam-schedule",
+        "http://localhost:8000/api/exam-schedule",
         {
           method: "POST",
           headers: {
@@ -95,9 +97,9 @@ const ExamDateTime = () => {
       const data = await response.json();
 
       if (data.success) {
-        setMessage(
-          data.message || "Exam schedule saved successfully"
-        );
+        const msg = data.message || "Exam schedule saved successfully";
+        setMessage(msg);
+        toast.success(msg);
 
         if (data.schedule) {
           setFormData({
@@ -113,13 +115,14 @@ const ExamDateTime = () => {
           });
         }
       } else {
-        setMessage(
-          data.error || "Failed to save exam schedule"
-        );
+        const errMsg = data.error || "Failed to save exam schedule";
+        setMessage(errMsg);
+        toast.error(errMsg);
       }
     } catch (error) {
       console.error("Save exam schedule error:", error);
       setMessage("Server error. Please try again.");
+      toast.error("Server error. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -127,7 +130,7 @@ const ExamDateTime = () => {
 
   return (
     <div className="main-content">
-      <div className="user-dashboard">
+      <div className="user-dashboard exam-date-dashboard">
         <h2 className="form-title">Exam Date & Mail Notice</h2>
 
         {message && <p className="exam-message">{message}</p>}

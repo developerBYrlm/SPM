@@ -1,17 +1,22 @@
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
+import { useToast } from "../../context/ToastContext";
 import './studentButtons.css'
 
-const StudentButtons = ({ id }) => {
+const StudentButtons = ({ id, specialExamCount = 0, studentId = "", studentName = "", onRefresh }) => {
   const navigate = useNavigate();
+  const toast = useToast();
 
-  const handleRemove = async () => {
-    const confirmRemove = window.confirm("Are you sure you want to remove this student?");
+  const handleGrantPermission = async () => {
+    const confirmGrant = window.confirm(
+      `Grant Special Examination Permission for ${studentName || studentId || "this student"}?\nThis student has attended ${specialExamCount} special exams.`
+    );
 
-    if (confirmRemove) {
+    if (confirmGrant) {
       try {
-        const response = await axios.delete(
-          `https://spm-1-u37a.onrender.com/api/students/remove/${id}`,
+        const response = await axios.put(
+          `http://localhost:8000/api/student-application/grant-student-permission/${id}`,
+          {},
           {
             headers: {
               Authorization: `Bearer ${localStorage.getItem("token")}`,
@@ -20,11 +25,36 @@ const StudentButtons = ({ id }) => {
         );
 
         if (response.data.success) {
-          alert("Student removed successfully");
-          window.location.reload();
+          toast.success(response.data.message || "Special permission granted successfully!");
+          window.dispatchEvent(new Event("specialPermissionUpdated"));
+          if (onRefresh) onRefresh();
         }
       } catch (error) {
-        alert(error.response?.data?.error || "Delete failed");
+        toast.error(error.response?.data?.message || error.response?.data?.error || "Failed to grant permission");
+      }
+    }
+  };
+
+  const handleRemove = async () => {
+    const confirmRemove = window.confirm("Are you sure you want to remove this student?");
+
+    if (confirmRemove) {
+      try {
+        const response = await axios.delete(
+          `http://localhost:8000/api/students/remove/${id}`,
+          {
+            headers: {
+              Authorization: `Bearer ${localStorage.getItem("token")}`,
+            },
+          }
+        );
+
+        if (response.data.success) {
+          toast.success("Student removed successfully");
+          if (onRefresh) onRefresh();
+        }
+      } catch (error) {
+        toast.error(error.response?.data?.error || "Delete failed");
       }
     }
   };
@@ -48,6 +78,19 @@ const StudentButtons = ({ id }) => {
       </button>
 
       <button
+        className={`student-action-btn btn-permission ${specialExamCount >= 5 ? "active" : "disabled"}`}
+        onClick={specialExamCount >= 5 ? handleGrantPermission : undefined}
+        disabled={specialExamCount < 5}
+        title={
+          specialExamCount >= 5
+            ? `Grant 5+ Special Exam Permission (Attended ${specialExamCount} times)`
+            : `Permission not required (Attended ${specialExamCount}/5 exams)`
+        }
+      >
+        <i className="fa-solid fa-key"></i>
+      </button>
+
+      <button
         className="student-action-btn btn-leave"
         onClick={handleRemove}
         title="Remove"
@@ -56,7 +99,6 @@ const StudentButtons = ({ id }) => {
       </button>
     </div>
   );
-
-}
+};
 
 export default StudentButtons;

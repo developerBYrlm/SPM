@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link } from 'react-router-dom';
 import axios from "axios";
 import DataTable from "react-data-table-component";
+import Avatar from "../common/Avatar";
 import "../Dashboard/list.css";
 
 const StudentFacultyView = () => {
@@ -13,7 +14,7 @@ const StudentFacultyView = () => {
 
   const fetchAuthorityProfile = async () => {
     try {
-      const res = await axios.get("https://spm-1-u37a.onrender.com/api/auth/me", {
+      const res = await axios.get("http://localhost:8000/api/auth/me", {
         headers: {
           Authorization: `Bearer ${localStorage.getItem("token")}`,
         },
@@ -47,14 +48,8 @@ const StudentFacultyView = () => {
     { name: "Faculty Acronym", selector: (row) => row.studentId, sortable: true, grow: 1.2, minWidth: "125px" },
     {
       name: "Image",
-      cell: (row) => (
-        <img
-          src={row.profileImage || "/default.png"}
-          alt="IMG"
-          className="student-image"
-        />
-      ),
-      width: "70px",
+      cell: (row) => <Avatar src={row.profileImage} alt={row.name} />,
+      width: "86px",
       center: true,
     },
     { name: "Name", selector: (row) => row.name, sortable: true, grow: 1.8, minWidth: "140px" },
@@ -65,7 +60,7 @@ const StudentFacultyView = () => {
     const fetchStudents = async () => {
       setLoading(true);
       try {
-        const res = await axios.get("https://spm-1-u37a.onrender.com/api/faculty", {
+        const res = await axios.get("http://localhost:8000/api/faculty", {
           headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
         });
 
@@ -78,7 +73,7 @@ const StudentFacultyView = () => {
             name: s.user?.name || "N/A",
             email: s.user?.email || "N/A",
             department: s.user?.department,
-            profileImage: s.user?.profileImage ? `https://spm-1-u37a.onrender.com/imageUploads/uploads/${s.user.profileImage}` : "",
+            profileImage: s.user?.profileImage ? `http://localhost:8000/imageUploads/uploads/${s.user.profileImage}` : "",
           })));
         }
       } catch (err) {

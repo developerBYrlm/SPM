@@ -1,14 +1,16 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
+import { useToast } from "../../context/ToastContext";
 import "./add.css";
 
 const Add = () => {
   const navigate = useNavigate();
+  const toast = useToast();
   const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState({
     email: "", studentId: "", name: "", gender: "", phone: "",
-    role: "", department: "", password: "", image: null
+    role: "", designation: "", department: "", password: "", image: null
   });
 
   // Update input data
@@ -26,7 +28,7 @@ const Add = () => {
     const token = localStorage.getItem("token");
 
     if (!token) {
-      alert("Unauthorized. Please login again.");
+      toast.error("Unauthorized. Please login again.");
       return;
     }
 
@@ -38,18 +40,18 @@ const Add = () => {
 
     try {
       const res = await axios.post(
-        "https://spm-1-u37a.onrender.com/api/students/add",
+        "http://localhost:8000/api/students/add",
         formDataObj,
         { headers: { Authorization: `Bearer ${token}` } }
       );
 
       if (res.data.success) {
-        alert("Account created successfully");
+        toast.success("Account created successfully");
         navigate("/authority-dashboard");
       }
     } catch (error) {
       console.error(error);
-      alert(error.response?.data?.error || "Server error occurred");
+      toast.error(error.response?.data?.error || "Server error occurred");
     }
   };
 
@@ -124,7 +126,7 @@ const Add = () => {
 
           <div className="form-group">
             <label>Role</label>
-            <select name="role" required onChange={handleChange}>
+            <select name="role" required onChange={handleChange} value={formData.role}>
               <option value="">Select Role</option>
               <option value="student">Student</option>
               <option value="faculty">Faculty</option>
@@ -132,6 +134,24 @@ const Add = () => {
               <option value="ACAD">ACAD</option>
             </select>
           </div>
+
+          {formData.role === "authority" && (
+            <div className="form-group">
+              <label>Authority Designation</label>
+              <select
+                name="designation"
+                required
+                onChange={handleChange}
+                value={formData.designation}
+              >
+                <option value="">Select Designation</option>
+                <option value="Department Head">Department Head</option>
+                <option value="Dean of the Faculty">Dean of the Faculty</option>
+                <option value="Controller of Examination">Controller of Examination</option>
+                <option value="Coordinator">Coordinator</option>
+              </select>
+            </div>
+          )}
 
           <div className="form-group password-group">
             <label>Password</label>

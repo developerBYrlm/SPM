@@ -120,13 +120,15 @@ export const UpdateStudentApplication = async (req, res) => {
       { new: true, runValidators: true }
     );
 
-    // Sync updated application fields to Google Sheet
+    // Sync updated application fields to Google Sheet in background
     if (updatedApplication) {
-      try {
-        await syncUpdatedApplicationToSheet(updatedApplication);
-      } catch (error) {
-        console.error("Google Sheet update sync error:", error.message);
-      }
+      setImmediate(async () => {
+        try {
+          await syncUpdatedApplicationToSheet(updatedApplication);
+        } catch (error) {
+          console.error("Google Sheet update sync error:", error.message);
+        }
+      });
     }
 
     return res.status(200).json({

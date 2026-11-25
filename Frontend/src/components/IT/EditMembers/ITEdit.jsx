@@ -1,11 +1,14 @@
 import React, { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import axios from 'axios'
+import { useToast } from '../../../context/ToastContext'
+import PasswordInput from '../../common/PasswordInput'
 import '../../Dashboard/add.css'
 import '../../Dashboard/ViewActionButton/ViewActionButton.css'
 
 const ITEdit = () => {
   const navigate = useNavigate()
+  const toast = useToast()
   const { id } = useParams()
   const [loading, setLoading] = useState(true)
 
@@ -24,7 +27,7 @@ const ITEdit = () => {
 
       try {
         const res = await axios.get(
-          `https://spm-1-u37a.onrender.com/api/it/it-view/${id}`,
+          `http://localhost:8000/api/it/it-view/${id}`,
           {
             headers: {
               Authorization: `Bearer ${localStorage.getItem("token")}`
@@ -77,7 +80,7 @@ const ITEdit = () => {
     const token = localStorage.getItem("token")
 
     if (!token) {
-      alert("Unauthorized.")
+      toast.error("Unauthorized.")
       return
     }
 
@@ -90,7 +93,7 @@ const ITEdit = () => {
 
     try {
       const res = await axios.post(
-        `https://spm-1-u37a.onrender.com/api/it/it-edit/${id}`,
+        `http://localhost:8000/api/it/it-edit/${id}`,
         formDataObj,
         {
           headers: {
@@ -100,13 +103,13 @@ const ITEdit = () => {
       )
 
       if (res.data.success) {
-        alert("Account update successfully")
+        toast.success("Account updated successfully")
         navigate("/it-dashboard/it")
       }
 
     } catch (error) {
       console.error(error)
-      alert(
+      toast.error(
         error.response?.data?.error ||
         "Server error occurred"
       )
@@ -160,7 +163,7 @@ const ITEdit = () => {
 
           <div className="form-group">
             <label>Password</label>
-            <input type="password" minLength={6} placeholder='Include letters, symbol & numbers' name="password" onChange={handleChange} />
+            <PasswordInput onChange={handleChange} />
           </div>
 
           <div className="form-group">

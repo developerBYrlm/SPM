@@ -23,6 +23,7 @@ import ExamDateTime from "./components/Dashboard/ExamDateTime";
 import ApplicationApprove from "./components/Dashboard/Application/ApplicationApprove";
 import ApplicationPending from "./components/Dashboard/Application/ApplicationPending";
 import ApplicationReject from "./components/Dashboard/Application/ApplicationReject";
+import SpecialPermissionList from "./components/Dashboard/Application/SpecialPermissionList";
 
 import Add from "./components/Dashboard/Add";
 import AuthorityProfile from "./components/Dashboard/authorityProfile";
@@ -171,6 +172,8 @@ export default function App() {
           <Route path="acad/acad-view/:id" element={<AActionButton />} />
           <Route path="acad/acad-edit/:id" element={<EditACAD />} />
 
+          <Route path="special-permission" element={<SpecialPermissionList />} />
+
           
           
         </Route>
@@ -190,6 +193,7 @@ export default function App() {
           <Route path="it-profile/:id" element={<ITProfile />} />
           <Route path="it-profile-update/:id" element={<ITProfileUpdate/>} />
           <Route path="students-applications" element={<ApplicationList/>} />
+          <Route path="application/application-view/:id" element={<ApplicationView />} />
           
           <Route path="students" element={<StudentList />} />
           <Route path="students/view/:id" element={<StudentProfileVieww />} />

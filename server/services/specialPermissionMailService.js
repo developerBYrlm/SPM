@@ -2,26 +2,24 @@ import User from "../models/User.js";
 import { sendEmail } from "./emailService.js";
 
 /**
- * Builds HTML table rows for application courses
+ * Builds modern HTML table rows for courses
  */
 const buildCourseRows = (courses = []) => {
   if (!courses.length) {
     return `
       <tr>
-        <td style="padding: 8px 12px; border: 1px solid #e2e8f0;">N/A</td>
-        <td style="padding: 8px 12px; border: 1px solid #e2e8f0;">N/A</td>
-        <td style="padding: 8px 12px; border: 1px solid #e2e8f0;">N/A</td>
+        <td colspan="3" style="padding: 10px 14px; text-align: center; color: #94a3b8; font-style: italic;">No course information available</td>
       </tr>
     `;
   }
 
   return courses
     .map(
-      (course) => `
-      <tr>
-        <td style="padding: 8px 12px; border: 1px solid #e2e8f0;">${course.courseId || "N/A"}</td>
-        <td style="padding: 8px 12px; border: 1px solid #e2e8f0;">${course.courseTitle || "N/A"}</td>
-        <td style="padding: 8px 12px; border: 1px solid #e2e8f0;">${course.facultyAcr || "N/A"}</td>
+      (course, i) => `
+      <tr style="background-color: ${i % 2 === 0 ? "#ffffff" : "#f8fafc"};">
+        <td style="padding: 10px 14px; border-bottom: 1px solid #e2e8f0; font-weight: 600; color: #0f172a;">${course.courseId || "N/A"}</td>
+        <td style="padding: 10px 14px; border-bottom: 1px solid #e2e8f0; color: #334155;">${course.courseTitle || "N/A"}</td>
+        <td style="padding: 10px 14px; border-bottom: 1px solid #e2e8f0; color: #2563eb; font-weight: 600;">${course.facultyAcr || "N/A"}</td>
       </tr>
     `
     )
@@ -29,7 +27,7 @@ const buildCourseRows = (courses = []) => {
 };
 
 /**
- * Builds the HTML email content for the Authority permission request
+ * Modern Permission Request Email for Department Head / Coordinator
  */
 const buildPermissionMailHtml = ({
   application,
@@ -51,109 +49,220 @@ const buildPermissionMailHtml = ({
   const attemptNumber = (Number(specialExamCount) || 5) + 1;
 
   return `
-    <div style="font-family: 'Segoe UI', Arial, sans-serif; line-height: 1.6; color: #1e293b; max-width: 650px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; background-color: #ffffff;">
-      <div style="background: linear-gradient(135deg, #b91c1c 0%, #dc2626 100%); padding: 24px; color: #ffffff; text-align: center;">
-        <h1 style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: 0.5px;">Special Examination Permission Request</h1>
-        <p style="margin: 6px 0 0; font-size: 14px; opacity: 0.95;">Student Attended 5+ Times Notice & Authorization</p>
-      </div>
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="utf-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <title>Special Exam Permission Request</title>
+    </head>
+    <body style="margin: 0; padding: 0; background-color: #f1f5f9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1e293b;">
+      <table width="100%" cellpadding="0" cellspacing="0" style="padding: 30px 15px;">
+        <tr>
+          <td align="center">
+            <table width="100%" cellpadding="0" cellspacing="0" style="max-width: 640px; background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.06); border: 1px solid #e2e8f0;">
+              
+              <!-- Brand Header -->
+              <tr>
+                <td style="background: linear-gradient(135deg, #b91c1c 0%, #dc2626 100%); padding: 28px 24px; text-align: center; color: #ffffff;">
+                  <div style="font-size: 13px; text-transform: uppercase; letter-spacing: 1.5px; opacity: 0.9; margin-bottom: 6px; font-weight: 600;">Northern University Bangladesh</div>
+                  <h1 style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: 0.3px;">Special Examination Permission Request</h1>
+                  <p style="margin: 6px 0 0; font-size: 14px; opacity: 0.95;">Student Attended 5+ Times • Physical Verification Required</p>
+                </td>
+              </tr>
 
-      <div style="padding: 28px;">
-        <p style="font-size: 15px; margin-top: 0;">Respected <strong>${recipient.name || "Head of Department / Authority"}</strong>,</p>
+              <!-- Main Body -->
+              <tr>
+                <td style="padding: 30px 26px;">
+                  <p style="margin: 0 0 16px; font-size: 15px; color: #334155;">
+                    Respected <strong>${recipient.name || "Authority"}</strong> (${recipient.designation || "Department Authority"}),
+                  </p>
 
-        <div style="background-color: #fef2f2; border-left: 4px solid #dc2626; padding: 14px 18px; border-radius: 4px; margin-bottom: 22px;">
-          <p style="margin: 0; font-size: 14px; color: #991b1b; font-weight: 600;">
-            ⚠️ Student Has Participated in ${specialExamCount} Special Exams
-          </p>
-          <p style="margin: 6px 0 0; font-size: 13.5px; color: #7f1d1d;">
-            This student has already attended ${specialExamCount} special examinations and is now submitting their <strong>${attemptNumber}th attempt</strong>.
-            The student has been instructed: <em>"You already attend 5 times on special exam and now you meet on Head of department to approve your application with necessary documents IF you have!"</em>
-          </p>
-        </div>
+                  <!-- Warning Alert Box -->
+                  <div style="background-color: #fef2f2; border-left: 4px solid #ef4444; border-radius: 6px; padding: 16px; margin-bottom: 22px;">
+                    <p style="margin: 0; font-size: 14.5px; color: #991b1b; font-weight: 700;">
+                      ⚠️ Student Has Participated in ${specialExamCount} Special Exams
+                    </p>
+                    <p style="margin: 6px 0 0; font-size: 13.5px; color: #7f1d1d; line-height: 1.5;">
+                      Student <strong>${application.name}</strong> (${application.studentId}) is applying for attempt <strong>#${attemptNumber}</strong>. The student has been directed to visit the department physically with necessary supporting documentation.
+                    </p>
+                  </div>
 
-        <h3 style="font-size: 15px; color: #334155; margin-bottom: 10px; border-bottom: 2px solid #f1f5f9; padding-bottom: 6px;">
-          Student & Application Summary
-        </h3>
+                  <!-- Details Table -->
+                  <h3 style="margin: 0 0 10px; font-size: 14px; text-transform: uppercase; letter-spacing: 0.5px; color: #64748b; font-weight: 700;">
+                    Student & Exam Application Summary
+                  </h3>
+                  <table width="100%" cellpadding="0" cellspacing="0" style="border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; margin-bottom: 22px; font-size: 13.5px;">
+                    <tr style="background-color: #f8fafc;">
+                      <td style="padding: 10px 14px; width: 36%; color: #64748b; font-weight: 600; border-bottom: 1px solid #e2e8f0;">Student ID</td>
+                      <td style="padding: 10px 14px; color: #0f172a; font-weight: 700; border-bottom: 1px solid #e2e8f0;">${application.studentId}</td>
+                    </tr>
+                    <tr>
+                      <td style="padding: 10px 14px; color: #64748b; font-weight: 600; border-bottom: 1px solid #e2e8f0;">Student Name</td>
+                      <td style="padding: 10px 14px; color: #0f172a; border-bottom: 1px solid #e2e8f0;">${application.name}</td>
+                    </tr>
+                    <tr style="background-color: #f8fafc;">
+                      <td style="padding: 10px 14px; color: #64748b; font-weight: 600; border-bottom: 1px solid #e2e8f0;">Student Email</td>
+                      <td style="padding: 10px 14px; color: #2563eb; border-bottom: 1px solid #e2e8f0;">${studentEmail}</td>
+                    </tr>
+                    <tr>
+                      <td style="padding: 10px 14px; color: #64748b; font-weight: 600; border-bottom: 1px solid #e2e8f0;">Department</td>
+                      <td style="padding: 10px 14px; color: #0f172a; border-bottom: 1px solid #e2e8f0;">${application.department}</td>
+                    </tr>
+                    <tr style="background-color: #f8fafc;">
+                      <td style="padding: 10px 14px; color: #64748b; font-weight: 600; border-bottom: 1px solid #e2e8f0;">Semester / Section</td>
+                      <td style="padding: 10px 14px; color: #0f172a; border-bottom: 1px solid #e2e8f0;">${application.semester} (Section: ${application.section})</td>
+                    </tr>
+                    <tr>
+                      <td style="padding: 10px 14px; color: #64748b; font-weight: 600; border-bottom: 1px solid #e2e8f0;">Exam Type</td>
+                      <td style="padding: 10px 14px; color: #0f172a; text-transform: capitalize; border-bottom: 1px solid #e2e8f0;">${application.missedExamType}</td>
+                    </tr>
+                    <tr style="background-color: #f8fafc;">
+                      <td style="padding: 10px 14px; color: #64748b; font-weight: 600; border-bottom: 1px solid #e2e8f0;">Calculated Fine</td>
+                      <td style="padding: 10px 14px; color: #0f172a; font-weight: 700; border-bottom: 1px solid #e2e8f0;">${application.totalFine} BDT</td>
+                    </tr>
+                    <tr>
+                      <td style="padding: 10px 14px; color: #64748b; font-weight: 600;">Stated Reason</td>
+                      <td style="padding: 10px 14px; color: #334155; font-style: italic;">"${application.reason || "N/A"}"</td>
+                    </tr>
+                  </table>
 
-        <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 14px;">
-          <tr>
-            <td style="padding: 6px 12px; width: 35%; color: #64748b;"><strong>Student ID:</strong></td>
-            <td style="padding: 6px 12px; font-weight: 600; color: #0f172a;">${application.studentId}</td>
-          </tr>
-          <tr style="background-color: #f8fafc;">
-            <td style="padding: 6px 12px; color: #64748b;"><strong>Student Name:</strong></td>
-            <td style="padding: 6px 12px; font-weight: 600; color: #0f172a;">${application.name}</td>
-          </tr>
-          <tr>
-            <td style="padding: 6px 12px; color: #64748b;"><strong>Student Email:</strong></td>
-            <td style="padding: 6px 12px; color: #2563eb;">${studentEmail}</td>
-          </tr>
-          <tr style="background-color: #f8fafc;">
-            <td style="padding: 6px 12px; color: #64748b;"><strong>Department:</strong></td>
-            <td style="padding: 6px 12px;">${application.department}</td>
-          </tr>
-          <tr>
-            <td style="padding: 6px 12px; color: #64748b;"><strong>Semester & Section:</strong></td>
-            <td style="padding: 6px 12px;">${application.semester} (Section: ${application.section})</td>
-          </tr>
-          <tr style="background-color: #f8fafc;">
-            <td style="padding: 6px 12px; color: #64748b;"><strong>Missed Exam Type:</strong></td>
-            <td style="padding: 6px 12px; text-transform: capitalize;">${application.missedExamType}</td>
-          </tr>
-          <tr>
-            <td style="padding: 6px 12px; color: #64748b;"><strong>Times Attended:</strong></td>
-            <td style="padding: 6px 12px; color: #dc2626; font-weight: 700;">${specialExamCount} Times (Applying for Attempt #${attemptNumber})</td>
-          </tr>
-          <tr style="background-color: #f8fafc;">
-            <td style="padding: 6px 12px; color: #64748b;"><strong>Total Fine:</strong></td>
-            <td style="padding: 6px 12px; font-weight: 600;">${application.totalFine} BDT</td>
-          </tr>
-          <tr>
-            <td style="padding: 6px 12px; color: #64748b; vertical-align: top;"><strong>Student's Reason:</strong></td>
-            <td style="padding: 6px 12px; color: #334155; font-style: italic;">"${application.reason || "None specified"}"</td>
-          </tr>
-        </table>
+                  <!-- Applied Courses -->
+                  <h3 style="margin: 0 0 10px; font-size: 14px; text-transform: uppercase; letter-spacing: 0.5px; color: #64748b; font-weight: 700;">
+                    Applied Missed Courses
+                  </h3>
+                  <table width="100%" cellpadding="0" cellspacing="0" style="border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; margin-bottom: 26px; font-size: 13.5px;">
+                    <thead>
+                      <tr style="background-color: #0f172a; color: #ffffff;">
+                        <th style="padding: 10px 14px; text-align: left; font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.5px;">Course Code</th>
+                        <th style="padding: 10px 14px; text-align: left; font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.5px;">Course Title</th>
+                        <th style="padding: 10px 14px; text-align: left; font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.5px;">Faculty</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${buildCourseRows(application.courses)}
+                    </tbody>
+                  </table>
 
-        <h3 style="font-size: 15px; color: #334155; margin-bottom: 10px; border-bottom: 2px solid #f1f5f9; padding-bottom: 6px;">
-          Applied Missed Courses
-        </h3>
+                  <!-- Call to Action -->
+                  <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px; text-align: center;">
+                    <p style="margin: 0 0 14px; font-size: 14px; color: #475569;">
+                      Upon reviewing the student's physical application and documentation, you can authorize this exam request below:
+                    </p>
+                    <a href="${grantUrl}" style="display: inline-block; background-color: #16a34a; color: #ffffff; text-decoration: none; padding: 12px 28px; border-radius: 6px; font-weight: 700; font-size: 14.5px; box-shadow: 0 4px 12px rgba(22, 163, 74, 0.25);">
+                      ✓ Authorize & Grant Special Permission
+                    </a>
+                  </div>
+                </td>
+              </tr>
 
-        <table style="width: 100%; border-collapse: collapse; margin-bottom: 24px; font-size: 13.5px;">
-          <thead>
-            <tr style="background-color: #f1f5f9; text-align: left;">
-              <th style="padding: 8px 12px; border: 1px solid #e2e8f0;">Course Code</th>
-              <th style="padding: 8px 12px; border: 1px solid #e2e8f0;">Course Title</th>
-              <th style="padding: 8px 12px; border: 1px solid #e2e8f0;">Faculty</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${buildCourseRows(application.courses)}
-          </tbody>
-        </table>
-
-        <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 20px; text-align: center; margin-bottom: 20px;">
-          <p style="margin: 0 0 16px; font-size: 14px; color: #475569;">
-            If the student has met with you physically, presented valid justifications, and you authorize them to attend, please click the button below to grant permission:
-          </p>
-
-          <a href="${grantUrl}" target="_blank" style="background-color: #dc2626; color: #ffffff; padding: 14px 28px; text-decoration: none; font-size: 15px; font-weight: 700; border-radius: 6px; display: inline-block; box-shadow: 0 4px 12px rgba(220, 38, 38, 0.35);">
-            Approve Special Permission
-          </a>
-
-          <p style="margin: 14px 0 0; font-size: 12.5px; color: #64748b;">
-            Once permission is granted, this application will automatically be sorted into your <strong>Authority Pending List</strong> on the Special Exam Dashboard for final review and approval.
-          </p>
-        </div>
-
-        <p style="font-size: 12.5px; color: #94a3b8; margin: 0; text-align: center;">
-          This is an automated notification from the Special Exam Management System.
-        </p>
-      </div>
-    </div>
+              <!-- Footer -->
+              <tr>
+                <td style="background-color: #f8fafc; border-top: 1px solid #e2e8f0; padding: 18px 24px; text-align: center; color: #94a3b8; font-size: 12px;">
+                  This is an automated notification from Northern University Bangladesh Special Exam Management System.
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+    </body>
+    </html>
   `;
 };
 
 /**
- * Sends special permission email to department authority when student has attended 5+ times
+ * Modern Confirmation Email Sent to Student when Permission is Granted
+ */
+const buildStudentPermissionGrantedMailHtml = ({
+  application,
+  student,
+  granterName,
+  granterDesignation,
+}) => {
+  const baseUrl = process.env.FRONTEND_URL || "https://spm-2-j7gf.onrender.com";
+  const viewLink = `${baseUrl}/student-dashboard/current-application`;
+
+  return `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="utf-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <title>Special Exam Permission Granted</title>
+    </head>
+    <body style="margin: 0; padding: 0; background-color: #f1f5f9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1e293b;">
+      <table width="100%" cellpadding="0" cellspacing="0" style="padding: 30px 15px;">
+        <tr>
+          <td align="center">
+            <table width="100%" cellpadding="0" cellspacing="0" style="max-width: 620px; background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.06); border: 1px solid #e2e8f0;">
+              
+              <tr>
+                <td style="background: linear-gradient(135deg, #15803d 0%, #16a34a 100%); padding: 26px 24px; text-align: center; color: #ffffff;">
+                  <div style="font-size: 13px; text-transform: uppercase; letter-spacing: 1.5px; opacity: 0.9; margin-bottom: 6px; font-weight: 600;">Northern University Bangladesh</div>
+                  <h1 style="margin: 0; font-size: 22px; font-weight: 700;">Special Exam Permission Granted</h1>
+                  <p style="margin: 6px 0 0; font-size: 14px; opacity: 0.95;">Your application has been authorized by the department</p>
+                </td>
+              </tr>
+
+              <tr>
+                <td style="padding: 28px 24px;">
+                  <p style="margin: 0 0 16px; font-size: 15px; color: #334155;">
+                    Dear <strong>${student.name || application.name}</strong>,
+                  </p>
+
+                  <div style="background-color: #f0fdf4; border-left: 4px solid #16a34a; border-radius: 6px; padding: 14px 16px; margin-bottom: 20px;">
+                    <p style="margin: 0; font-size: 14px; color: #166534; font-weight: 600;">
+                      ✓ Special Examination Permission Approved
+                    </p>
+                    <p style="margin: 6px 0 0; font-size: 13.5px; color: #14532d; line-height: 1.5;">
+                      Your physical request for participation in special exams (5+ attempts) has been officially granted by <strong>${granterName}</strong> (${granterDesignation}). Your application is now active and forwarded to your course faculties for verification.
+                    </p>
+                  </div>
+
+                  <table width="100%" cellpadding="0" cellspacing="0" style="border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; margin-bottom: 22px; font-size: 13.5px;">
+                    <tr style="background-color: #f8fafc;">
+                      <td style="padding: 8px 12px; width: 40%; color: #64748b; font-weight: 600;">Student ID:</td>
+                      <td style="padding: 8px 12px; color: #0f172a; font-weight: 700;">${application.studentId}</td>
+                    </tr>
+                    <tr>
+                      <td style="padding: 8px 12px; color: #64748b; font-weight: 600;">Department:</td>
+                      <td style="padding: 8px 12px; color: #0f172a;">${application.department}</td>
+                    </tr>
+                    <tr style="background-color: #f8fafc;">
+                      <td style="padding: 8px 12px; color: #64748b; font-weight: 600;">Exam Type:</td>
+                      <td style="padding: 8px 12px; color: #0f172a; text-transform: capitalize;">${application.missedExamType}</td>
+                    </tr>
+                    <tr>
+                      <td style="padding: 8px 12px; color: #64748b; font-weight: 600;">Authorized By:</td>
+                      <td style="padding: 8px 12px; color: #0f172a;">${granterName} (${granterDesignation})</td>
+                    </tr>
+                  </table>
+
+                  <div style="text-align: center; margin-top: 24px;">
+                    <a href="${viewLink}" style="display: inline-block; background-color: #2563eb; color: #ffffff; text-decoration: none; padding: 12px 26px; border-radius: 6px; font-weight: 600; font-size: 14px; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);">
+                      Track Your Application Status
+                    </a>
+                  </div>
+                </td>
+              </tr>
+
+              <tr>
+                <td style="background-color: #f8fafc; border-top: 1px solid #e2e8f0; padding: 16px 24px; text-align: center; color: #94a3b8; font-size: 12px;">
+                  Special Exam Application System • Northern University Bangladesh
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+    </body>
+    </html>
+  `;
+};
+
+/**
+ * Sends special permission email to department Head and Coordinator when student has attended 5+ times
  */
 export const notifyAuthoritySpecialPermission = async ({
   application,
@@ -167,59 +276,101 @@ export const notifyAuthoritySpecialPermission = async ({
       return;
     }
 
-    // Find authority of the same department
-    let authorityUsers = await User.find({
+    // Specifically target Department Head and Coordinator of the same department
+    let recipients = await User.find({
       department: application.department,
       role: "authority",
+      designation: { $in: ["Department Head", "Coordinator"] },
       email: { $exists: true, $ne: "" },
     });
 
-    // Fallback: If no authority for this department, find all authorities
-    if (!authorityUsers.length) {
-      authorityUsers = await User.find({
+    // Fallback: If no users have those specific designations set, find all authorities for department
+    if (!recipients.length) {
+      recipients = await User.find({
+        department: application.department,
         role: "authority",
         email: { $exists: true, $ne: "" },
       });
     }
 
-    if (!authorityUsers.length) {
+    // Global fallback
+    if (!recipients.length) {
+      recipients = await User.find({
+        role: "authority",
+        email: { $exists: true, $ne: "" },
+      });
+    }
+
+    if (!recipients.length) {
       console.warn(
         `No authority found to receive special permission mail for department ${application.department}`
       );
       return;
     }
 
-    const subject = `${application.studentId} need special exam permission request`;
+    const subject = `[Action Required] ${application.studentId} 5+ Special Exam Permission Request`;
 
-    for (const authorityUser of authorityUsers) {
+    for (const recipient of recipients) {
       try {
         const html = buildPermissionMailHtml({
           application,
-          recipient: authorityUser,
+          recipient,
           studentUser,
           specialExamCount,
           token,
         });
 
         await sendEmail({
-          to: authorityUser.email,
+          to: recipient.email,
           subject,
           html,
         });
 
         console.log(
-          `Special permission email sent to authority ${authorityUser.email} for student ${application.studentId}`
+          `Special permission email sent to ${recipient.email} (${recipient.designation || "Authority"}) for student ${application.studentId}`
         );
       } catch (err) {
         console.error(
-          `Failed sending special permission email to authority ${authorityUser.email}:`,
+          `Failed sending special permission email to ${recipient.email}:`,
           err.message
         );
       }
     }
   } catch (error) {
-    console.error("notifyAuthoritySpecialPermission error:", error);
+    console.error("notifyAuthoritySpecialPermission Error:", error);
   }
 };
 
-export default notifyAuthoritySpecialPermission;
+/**
+ * Sends confirmation email to student when permission is granted
+ */
+export const notifyStudentSpecialPermissionGranted = async ({
+  application,
+  studentUser,
+  granterUser,
+}) => {
+  try {
+    const studentEmail = studentUser?.email || application?.user?.email;
+    if (!studentEmail) return;
+
+    const granterName = granterUser?.name || "Department Head";
+    const granterDesignation = granterUser?.designation || granterUser?.role || "Authority";
+
+    const html = buildStudentPermissionGrantedMailHtml({
+      application,
+      student: studentUser || application,
+      granterName,
+      granterDesignation,
+    });
+
+    await sendEmail({
+      to: studentEmail,
+      subject: `Special Examination Permission Granted (${application.studentId})`,
+      html,
+    });
+
+    console.log(`Permission granted confirmation email sent to ${studentEmail}`);
+  } catch (error) {
+    console.error("notifyStudentSpecialPermissionGranted Error:", error);
+  }
+};

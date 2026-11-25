@@ -16,7 +16,7 @@ const Fpending = () => {
   const fetchFacultyProfile = async () => {
     try {
       const res = await axios.get(
-        "https://spm-1-u37a.onrender.com/api/auth/me",
+        "http://localhost:8000/api/auth/me",
         {
           headers: {
             Authorization: `Bearer ${localStorage.getItem("token")}`,
@@ -47,6 +47,10 @@ const Fpending = () => {
 
       return deptMatch && facultyCourseMatch;
     })
+    .filter(
+      (app) =>
+        !app.requiresSpecialPermission || app.specialPermissionGranted === true
+    )
     .filter((app) =>
       app.studentId
         ?.toLowerCase()
@@ -84,7 +88,7 @@ const Fpending = () => {
 
     try {
       const res = await axios.get(
-        "https://spm-1-u37a.onrender.com/api/student-application",
+        "http://localhost:8000/api/student-application",
         {
           headers: {
             Authorization: `Bearer ${localStorage.getItem("token")}`,

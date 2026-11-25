@@ -12,7 +12,8 @@ import {
   updateConsiderAmount,
   downloadAdmitCard,
   grantSpecialPermissionFromEmail,
-  grantSpecialPermissionAuth
+  grantSpecialPermissionAuth,
+  grantStudentSpecialPermission
 } from "../controllers/studentApplicationController.js";
 
 import authMiddleware from "../middleware/authMiddlware.js";
@@ -39,6 +40,8 @@ router.delete("/application-remove/:id", authMiddleware, removeApplication);
 router.put("/update-status/:id", authMiddleware, updateApplicationStatus);
 
 router.put("/grant-permission/:id", authMiddleware, grantSpecialPermissionAuth);
+
+router.put("/grant-student-permission/:studentDocId", authMiddleware, grantStudentSpecialPermission);
 
 router.put("/application-update", authMiddleware, uploadUpdatePDF.single("attachment"), UpdateStudentApplication);
 

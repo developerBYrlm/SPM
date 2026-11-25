@@ -1,11 +1,14 @@
 import React, { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import axios from 'axios'
+import { useToast } from '../../../context/ToastContext'
+import PasswordInput from '../../common/PasswordInput'
 import '../../Dashboard/add.css'
 import '../../Dashboard/ViewActionButton/ViewActionButton.css'
 
 const AuthorityEdit = () => {
   const navigate = useNavigate()
+  const toast = useToast()
   const { id } = useParams()
   const [loading, setLoading] = useState(true)
 
@@ -13,6 +16,7 @@ const AuthorityEdit = () => {
     email: '',
     studentId: '',
     name: '',
+    designation: '',
     phone: '',
     password: '',
     image: null
@@ -24,7 +28,7 @@ const AuthorityEdit = () => {
 
       try {
         const res = await axios.get(
-          `https://spm-1-u37a.onrender.com/api/authority/authority-view/${id}`,
+          `http://localhost:8000/api/authority/authority-view/${id}`,
           {
             headers: {
               Authorization: `Bearer ${localStorage.getItem("token")}`
@@ -39,6 +43,7 @@ const AuthorityEdit = () => {
             email: s.user.email,
             studentId: s.studentId,
             name: s.user.name,
+            designation: s.user.designation || '',
             phone: s.phone,
             password: '',
             image: null
@@ -77,7 +82,7 @@ const AuthorityEdit = () => {
     const token = localStorage.getItem("token")
 
     if (!token) {
-      alert("Unauthorized.")
+      toast.error("Unauthorized.")
       return
     }
 
@@ -90,7 +95,7 @@ const AuthorityEdit = () => {
 
     try {
       const res = await axios.post(
-        `https://spm-1-u37a.onrender.com/api/authority/authority-edit/${id}`,
+        `http://localhost:8000/api/authority/authority-edit/${id}`,
         formDataObj,
         {
           headers: {
@@ -100,13 +105,13 @@ const AuthorityEdit = () => {
       )
 
       if (res.data.success) {
-        alert("Account update successfully")
+        toast.success("Account updated successfully")
         navigate("/it-dashboard/authority")
       }
 
     } catch (error) {
       console.error(error)
-      alert(
+      toast.error(
         error.response?.data?.error ||
         "Server error occurred"
       )
@@ -151,6 +156,22 @@ const AuthorityEdit = () => {
           </div>
 
           <div className="form-group">
+            <label>Authority Designation</label>
+            <select
+              name="designation"
+              value={formData.designation}
+              required
+              onChange={handleChange}
+            >
+              <option value="">Select Designation</option>
+              <option value="Department Head">Department Head</option>
+              <option value="Dean of the Faculty">Dean of the Faculty</option>
+              <option value="Controller of Examination">Controller of Examination</option>
+              <option value="Coordinator">Coordinator</option>
+            </select>
+          </div>
+
+          <div className="form-group">
             <label>Phone</label>
             <input type="tel" name="phone" placeholder='01*********' maxLength={11}
               onInput={(e) => e.target.value = e.target.value.replace(/[^0-9]/g, '')}
@@ -160,7 +181,7 @@ const AuthorityEdit = () => {
 
           <div className="form-group">
             <label>Password</label>
-            <input type="password" minLength={6} placeholder='Include letters, symbol & numbers' name="password" onChange={handleChange} />
+            <PasswordInput onChange={handleChange} />
           </div>
 
           <div className="form-group">

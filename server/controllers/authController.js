@@ -91,6 +91,9 @@ const login = async (req, res) => {
         _id: user._id,
         name: user.name,
         role: user.role,
+        designation: user.designation || null,
+        department: user.department,
+        userID: user.userID,
         studentId: studentProfile ? studentProfile._id : null,
       },
     });

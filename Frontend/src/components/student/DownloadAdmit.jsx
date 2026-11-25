@@ -12,7 +12,7 @@ const DownloadAdmit = () => {
     const getApplication = async () => {
       try {
         const res = await axios.get(
-          "https://spm-1-u37a.onrender.com/api/student-application/my-application",
+          "http://localhost:8000/api/student-application/my-application",
           { headers: { Authorization: `Bearer ${token}` } }
         );
 
@@ -33,7 +33,7 @@ const DownloadAdmit = () => {
   const downloadAdmit = async () => {
     try {
       const response = await axios.get(
-        "https://spm-1-u37a.onrender.com/api/student-application/download-admit-card",
+        "http://localhost:8000/api/student-application/download-admit-card",
         {
           responseType: "blob",
           headers: { Authorization: `Bearer ${token}` },

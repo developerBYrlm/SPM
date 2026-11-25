@@ -2,9 +2,11 @@ import "../Dashboard/add.css";
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
+import { useToast } from "../../context/ToastContext";
 
 const ApplyMissedExam = () => {
   const navigate = useNavigate();
+  const toast = useToast();
   const [section, setSection] = useState("");
   const [courses, setCourses] = useState([
     { courseTitle: "", facultyAcr: "", courseId: "", missedExamDate: "", fine: 2000 }
@@ -28,7 +30,7 @@ const ApplyMissedExam = () => {
         if (!token) return;
 
         const resUser = await axios.get(
-          "https://spm-1-u37a.onrender.com/api/auth/me",
+          "http://localhost:8000/api/auth/me",
           { headers: { Authorization: `Bearer ${token}` } }
         );
 
@@ -43,7 +45,7 @@ const ApplyMissedExam = () => {
         }
 
         const resSchedule = await axios.get(
-          "https://spm-1-u37a.onrender.com/api/exam-schedule",
+          "http://localhost:8000/api/exam-schedule",
           { headers: { Authorization: `Bearer ${token}` } }
         );
 
@@ -111,7 +113,7 @@ const ApplyMissedExam = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     const token = localStorage.getItem("token");
-    if (!token) return alert("Unauthorized");
+    if (!token) return toast.error("Unauthorized");
 
     const fixedCourses = courses.map((course) => ({
       ...course,
@@ -136,7 +138,7 @@ const ApplyMissedExam = () => {
 
     try {
       const res = await axios.post(
-        "https://spm-1-u37a.onrender.com/api/student-application/apply",
+        "http://localhost:8000/api/student-application/apply",
         data,
         {
           headers: {
@@ -150,12 +152,12 @@ const ApplyMissedExam = () => {
         if (res.data.requiresSpecialPermission) {
           setShowSpecialWarningPopup(true);
         } else {
-          alert("Application submitted successfully");
+          toast.success("Application submitted successfully!");
           navigate("/student-dashboard");
         }
       }
     } catch (err) {
-      alert(
+      toast.error(
         err.response?.data?.message ||
         err.response?.data?.error ||
         "Application already submitted"

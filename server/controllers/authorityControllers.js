@@ -11,7 +11,7 @@ const getAuthoritys = async (req, res) => {
       .populate({
         path: "user",
         match: { role: "authority" },
-        select: "name email userID profileImage role department",
+        select: "name email userID profileImage role department designation",
       });
 
     const filteredStudents = students.filter((s) => s.user !== null);
@@ -36,7 +36,7 @@ const getAuthority = async (req, res) => {
     const student = await Student.findById(id).populate({
       path: "user",
       match: { role: "authority" },
-      select: "name email userID profileImage role department",
+      select: "name email userID profileImage role department designation",
     });
 
     if (!student || !student.user) {

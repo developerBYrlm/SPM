@@ -14,7 +14,7 @@ const ApplicationApprove = () => {
 
   const fetchAuthorityProfile = async () => {
     try {
-      const res = await axios.get("https://spm-1-u37a.onrender.com/api/auth/me", {
+      const res = await axios.get("http://localhost:8000/api/auth/me", {
         headers: {
           Authorization: `Bearer ${localStorage.getItem("token")}`,
         },
@@ -31,7 +31,7 @@ const ApplicationApprove = () => {
   const fetchApplications = async () => {
     try {
       const res = await axios.get(
-        "https://spm-1-u37a.onrender.com/api/student-application",
+        "http://localhost:8000/api/student-application",
         {
           headers: {
             Authorization: `Bearer ${localStorage.getItem("token")}`,
@@ -121,6 +121,40 @@ const ApplicationApprove = () => {
       grow: 1.3,
       minWidth: "135px",
       center: true,
+    },
+    {
+      name: "Recommendations",
+      sortable: false,
+      grow: 1.5,
+      minWidth: "175px",
+      cell: (row) => {
+        const head = row.headRecommendation?.status;
+        const coord = row.coordinatorRecommendation?.status;
+        const dean = row.deanRecommendation?.status;
+
+        return (
+          <div style={{ display: "flex", flexDirection: "column", gap: "2px", fontSize: "11px" }}>
+            {head ? (
+              <span style={{ color: head === "Recommended" ? "#10b981" : "#ef4444", fontWeight: "600" }}>
+                • Head: {head}
+              </span>
+            ) : null}
+            {coord ? (
+              <span style={{ color: coord === "Recommended" ? "#10b981" : "#ef4444", fontWeight: "600" }}>
+                • Coord: {coord}
+              </span>
+            ) : null}
+            {dean ? (
+              <span style={{ color: dean === "Recommended" ? "#10b981" : "#ef4444", fontWeight: "600" }}>
+                • Dean: {dean}
+              </span>
+            ) : null}
+            {!head && !coord && !dean ? (
+              <span style={{ color: "#94a3b8", fontStyle: "italic" }}>No recommendations</span>
+            ) : null}
+          </div>
+        );
+      },
     },
     {
       name: "Action",

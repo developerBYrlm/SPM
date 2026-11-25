@@ -55,6 +55,54 @@ const studentApplicationSchema = new mongoose.Schema({
     default: null
   },
 
+  headRecommendation: {
+    status: {
+      type: String,
+      enum: ["Pending", "Recommended", "Unrecommended"],
+      default: "Pending"
+    },
+    recommendedBy: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      default: null
+    },
+    recommendedByName: { type: String, default: "" },
+    recommendedAt: { type: Date, default: null },
+    comment: { type: String, default: "" }
+  },
+
+  coordinatorRecommendation: {
+    status: {
+      type: String,
+      enum: ["Pending", "Recommended", "Unrecommended"],
+      default: "Pending"
+    },
+    recommendedBy: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      default: null
+    },
+    recommendedByName: { type: String, default: "" },
+    recommendedAt: { type: Date, default: null },
+    comment: { type: String, default: "" }
+  },
+
+  deanRecommendation: {
+    status: {
+      type: String,
+      enum: ["Pending", "Recommended", "Unrecommended"],
+      default: "Pending"
+    },
+    recommendedBy: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      default: null
+    },
+    recommendedByName: { type: String, default: "" },
+    recommendedAt: { type: Date, default: null },
+    comment: { type: String, default: "" }
+  },
+
   specialExamCounted: { type: Boolean, default: false },
 
   specialExamCountAtSubmission: { type: Number, default: 0 },

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import axios from "axios";
 import DataTable from "react-data-table-component";
 import AuthorityButtons from "./ActionButtons/AuthorityActionButtons"; // default import
+import Avatar from "../common/Avatar";
 import "../Dashboard/list.css";
 
 const AuthorityList = () => {
@@ -12,30 +13,62 @@ const AuthorityList = () => {
 
   const filteredStudents = students
     .filter((student) =>
-      (student.studentId || "")
-        .toLowerCase()
-        .includes(search.toLowerCase())
+      (student.studentId || "").toLowerCase().includes(search.toLowerCase()) ||
+      (student.name || "").toLowerCase().includes(search.toLowerCase()) ||
+      (student.designation || "").toLowerCase().includes(search.toLowerCase())
     );
 
+  const fetchStudents = async () => {
+    setLoading(true);
+    try {
+      const res = await axios.get("http://localhost:8000/api/authority", {
+        headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+      });
+
+      if (res.data.success) {
+        let i = 1;
+        setStudents(res.data.students.map((s) => ({
+          _id: s._id,
+          sno: i++,
+          studentId: s.user?.userID || "N/A",
+          name: s.user?.name || "N/A",
+          designation: s.user?.designation || "N/A",
+          department: s.user?.department || "N/A",
+          profileImage: s.user?.profileImage ? `http://localhost:8000/imageUploads/uploads/${s.user.profileImage}` : "",
+        })));
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const columns = [
-    { name: "Authority ID", selector: (row) => row.studentId, sortable: true, grow: 1.2, minWidth: "125px" },
+    { name: "Authority Acronym", selector: (row) => row.studentId, sortable: true, grow: 1.2, minWidth: "125px" },
     {
       name: "Image",
-      cell: (row) => (
-        <img
-          src={row.profileImage || "/default.png"}
-          alt="IMG"
-          className="student-image"
-        />
-      ),
-      width: "70px",
+      cell: (row) => <Avatar src={row.profileImage} alt={row.name} />,
+      width: "86px",
       center: true,
     },
     { name: "Name", selector: (row) => row.name, sortable: true, grow: 1.8, minWidth: "140px" },
+    {
+      name: "Designation",
+      selector: (row) => row.designation,
+      sortable: true,
+      grow: 1.5,
+      minWidth: "160px",
+      cell: (row) => (
+        <span style={{ fontWeight: 600, color: "#38bdf8" }}>
+          {row.designation || "N/A"}
+        </span>
+      ),
+    },
     { name: "Department", selector: (row) => row.department, sortable: true, grow: 1, minWidth: "105px", center: true },
     {
       name: "Action",
-      cell: (row) => <AuthorityButtons id={row._id} />,
+      cell: (row) => <AuthorityButtons id={row._id} onDeleteSuccess={fetchStudents} />,
       grow: 1.2,
       minWidth: "125px",
       center: true,
@@ -43,31 +76,6 @@ const AuthorityList = () => {
   ];
 
   useEffect(() => {
-    const fetchStudents = async () => {
-      setLoading(true);
-      try {
-        const res = await axios.get("https://spm-1-u37a.onrender.com/api/authority", {
-          headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
-        });
-
-        if (res.data.success) {
-          let i = 1;
-          setStudents(res.data.students.map((s) => ({
-            _id: s._id,
-            sno: i++,
-            studentId: s.user?.userID || "N/A",
-            name: s.user?.name || "N/A",
-            department: s.user?.department,
-            profileImage: s.user?.profileImage ? `https://spm-1-u37a.onrender.com/imageUploads/uploads/${s.user.profileImage}` : "",
-          })));
-        }
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchStudents();
   }, []);
 

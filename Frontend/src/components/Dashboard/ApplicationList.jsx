@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link } from 'react-router-dom';
 import axios from "axios";
 import DataTable from "react-data-table-component";
+import { useToast } from "../../context/ToastContext";
 import StudentApplicationButtons from "./StudentApplicationsButtons";
 import "./list.css";
 import "./studentButtons.css"
@@ -12,10 +13,11 @@ const ApplicationList = () => {
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
   const [authority, setAuthority] = useState(null);
+  const toast = useToast();
 
   const fetchAuthorityProfile = async () => {
     try {
-      const res = await axios.get("https://spm-1-u37a.onrender.com/api/auth/me", {
+      const res = await axios.get("http://localhost:8000/api/auth/me", {
         headers: {
           Authorization: `Bearer ${localStorage.getItem("token")}`,
         },
@@ -46,7 +48,7 @@ const ApplicationList = () => {
 
   const handleRemoveAll = async () => {
     if (filteredApplications.length === 0) {
-      alert("No applications found to remove.");
+      toast.warning("No applications found to remove.");
       return;
     }
 
@@ -58,17 +60,18 @@ const ApplicationList = () => {
       if (secondConfirm) {
         setLoading(true);
         try {
-          const res = await axios.delete("https://spm-1-u37a.onrender.com/api/student-application/application-remove-all", {
+          const res = await axios.delete("http://localhost:8000/api/student-application/application-remove-all", {
             headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
           });
 
           if (res.data.success) {
-            alert("All applications have been successfully removed.");
+            toast.success("All applications have been successfully removed.");
+            window.dispatchEvent(new Event("specialPermissionUpdated"));
             fetchApplications();
           }
         } catch (err) {
           console.error(err);
-          alert("Failed to remove all applications.");
+          toast.error("Failed to remove all applications.");
         } finally {
           setLoading(false);
         }
@@ -108,6 +111,40 @@ const ApplicationList = () => {
       }
     },
     {
+      name: "Recommendations",
+      sortable: false,
+      grow: 1.5,
+      minWidth: "175px",
+      cell: (row) => {
+        const head = row.headRecommendation?.status;
+        const coord = row.coordinatorRecommendation?.status;
+        const dean = row.deanRecommendation?.status;
+
+        return (
+          <div style={{ display: "flex", flexDirection: "column", gap: "2px", fontSize: "11px" }}>
+            {head ? (
+              <span style={{ color: head === "Recommended" ? "#10b981" : "#ef4444", fontWeight: "600" }}>
+                • Head: {head}
+              </span>
+            ) : null}
+            {coord ? (
+              <span style={{ color: coord === "Recommended" ? "#10b981" : "#ef4444", fontWeight: "600" }}>
+                • Coord: {coord}
+              </span>
+            ) : null}
+            {dean ? (
+              <span style={{ color: dean === "Recommended" ? "#10b981" : "#ef4444", fontWeight: "600" }}>
+                • Dean: {dean}
+              </span>
+            ) : null}
+            {!head && !coord && !dean ? (
+              <span style={{ color: "#94a3b8", fontStyle: "italic" }}>No recommendations</span>
+            ) : null}
+          </div>
+        );
+      }
+    },
+    {
       name: "Action",
       cell: (row) => (
         <StudentApplicationButtons
@@ -124,7 +161,7 @@ const ApplicationList = () => {
   const fetchApplications = async () => {
     setLoading(true);
     try {
-      const res = await axios.get("https://spm-1-u37a.onrender.com/api/student-application", {
+      const res = await axios.get("http://localhost:8000/api/student-application", {
         headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
       });
 

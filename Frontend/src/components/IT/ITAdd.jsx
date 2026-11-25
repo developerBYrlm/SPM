@@ -1,10 +1,12 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
+import { useToast } from "../../context/ToastContext";
 import "../Dashboard/add.css";
 
 const ITAdd = () => {
   const navigate = useNavigate();
+  const toast = useToast();
 
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -16,6 +18,7 @@ const ITAdd = () => {
     gender: "",
     phone: "",
     role: "",
+    designation: "",
     department: "",
     password: "",
     image: null,
@@ -36,7 +39,7 @@ const ITAdd = () => {
     const token = localStorage.getItem("token");
 
     if (!token) {
-      alert("Unauthorized. Please login again.");
+      toast.error("Unauthorized. Please login again.");
       navigate("/login");
       return;
     }
@@ -53,7 +56,7 @@ const ITAdd = () => {
       setSubmitting(true);
 
       const response = await axios.post(
-        "https://spm-1-u37a.onrender.com/api/students/add",
+        "http://localhost:8000/api/students/add",
         formDataObj,
         {
           headers: {
@@ -63,13 +66,13 @@ const ITAdd = () => {
       );
 
       if (response.data.success) {
-        alert("Account created successfully");
+        toast.success("Account created successfully");
         navigate("/it-dashboard");
       }
     } catch (error) {
       console.error("Add user error:", error);
 
-      alert(
+      toast.error(
         error.response?.data?.error ||
         "Server error occurred while creating account"
       );
@@ -211,6 +214,24 @@ const ITAdd = () => {
               <option value="IT">IT</option>
             </select>
           </div>
+
+          {formData.role === "authority" && (
+            <div className="form-group">
+              <label>Authority Designation</label>
+              <select
+                name="designation"
+                value={formData.designation}
+                required
+                onChange={handleChange}
+              >
+                <option value="">Select Designation</option>
+                <option value="Department Head">Department Head</option>
+                <option value="Dean of the Faculty">Dean of the Faculty</option>
+                <option value="Controller of Examination">Controller of Examination</option>
+                <option value="Coordinator">Coordinator</option>
+              </select>
+            </div>
+          )}
 
           <div className="form-group password-group">
             <label>Password</label>

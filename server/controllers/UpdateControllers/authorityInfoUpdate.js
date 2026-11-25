@@ -18,7 +18,7 @@ const uploadUpdate = multer({ storage })
 
 const updateAuthority = async (req, res) => {
   try {
-    const { name, email, studentId, password, phone } = req.body
+    const { name, email, studentId, password, phone, designation } = req.body
     const { id } = req.params
 
     const student = await Student.findById(id).populate("user")
@@ -31,6 +31,9 @@ const updateAuthority = async (req, res) => {
     if (studentId) {
       student.user.userID = studentId
       student.studentId = studentId
+    }
+    if (designation !== undefined) {
+      student.user.designation = designation
     }
 
     if (password) {

@@ -99,6 +99,75 @@
   box-shadow: 0 6px 20px rgba(239, 68, 68, 0.6);
 }
 
+/* Sub-Authority Recommend / Unrecommend Buttons */
+.btn-recommend {
+  height: 44px;
+  padding: 0 22px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-family: inherit;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  cursor: pointer;
+  border: 1.5px solid rgba(52, 211, 153, 0.4);
+  background: rgba(16, 185, 129, 0.15);
+  color: #34d399;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 4px 14px rgba(2, 6, 23, 0.4);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.btn-recommend:hover:not(:disabled) {
+  border-color: #10b981;
+  color: #ffffff;
+  transform: translateY(-2px);
+  background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+  box-shadow: 0 0 20px rgba(16, 185, 129, 0.5);
+}
+
+.btn-recommend.active {
+  background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+  color: #ffffff;
+  border-color: #10b981;
+  box-shadow: 0 4px 16px rgba(16, 185, 129, 0.45);
+}
+
+.btn-unrecommend {
+  height: 44px;
+  padding: 0 22px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-family: inherit;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  cursor: pointer;
+  border: 1.5px solid rgba(239, 68, 68, 0.4);
+  background: rgba(239, 68, 68, 0.15);
+  color: #f87171;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 4px 14px rgba(2, 6, 23, 0.4);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.btn-unrecommend:hover:not(:disabled) {
+  border-color: #ef4444;
+  color: #ffffff;
+  transform: translateY(-2px);
+  background: linear-gradient(135deg, #dc2626 0%, #ef4444 100%);
+  box-shadow: 0 0 20px rgba(239, 68, 68, 0.5);
+}
+
+.btn-unrecommend.active {
+  background: linear-gradient(135deg, #dc2626 0%, #ef4444 100%);
+  color: #ffffff;
+  border-color: #ef4444;
+  box-shadow: 0 4px 16px rgba(239, 68, 68, 0.45);
+}
+
 .btn-authority:disabled,
 .btn-faculty:disabled {
   opacity: 0.65;
@@ -291,10 +360,80 @@
   border-top: 1.5px solid rgba(56, 189, 248, 0.18);
 }
 
-.pdf-view iframe {
-  border: 1.5px solid rgba(56, 189, 248, 0.3);
+.pdf-view-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.pdf-view-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.pdf-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  background: rgba(56, 189, 248, 0.18);
+  color: #7dd3fc;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  transition: all 0.2s ease;
+}
+
+.pdf-action-btn:hover {
+  background: linear-gradient(135deg, #0284c7, #38bdf8);
+  color: #ffffff;
+  border-color: #38bdf8;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.45);
+}
+
+.pdf-action-btn.secondary {
+  background: rgba(255, 255, 255, 0.08);
+  color: #e2e8f0;
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.pdf-action-btn.secondary:hover {
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.pdf-frame-wrapper {
+  width: 100%;
   border-radius: 14px;
+  overflow: hidden;
+  border: 1.5px solid rgba(56, 189, 248, 0.35);
   box-shadow: 0 8px 24px rgba(2, 6, 23, 0.6);
+  background: #ffffff;
+}
+
+.attachment-pdf-frame {
+  width: 100%;
+  height: 760px;
+  min-height: 75vh;
+  border: none;
+  display: block;
+}
+
+.attachment-image-preview {
+  width: 100%;
+  max-height: 820px;
+  object-fit: contain;
+  display: block;
+  margin: 0 auto;
+  background: #0b1732;
 }
 
 /* ==========================================================================
@@ -304,19 +443,41 @@
 .ImageFrame {
   width: 145px;
   height: 145px;
+  min-width: 145px;
+  min-height: 145px;
+  aspect-ratio: 1 / 1;
+  flex-shrink: 0;
   margin: 0 auto 26px auto;
   position: relative;
-}
-
-.ImageFrame img {
-  width: 100%;
-  height: 100%;
   border-radius: 50%;
-  object-fit: cover;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   border: 3.5px solid #38bdf8;
   box-shadow: 0 0 30px rgba(56, 189, 248, 0.5),
               0 4px 16px rgba(2, 6, 23, 0.8);
-  background: #0f1c3f;
+  background: linear-gradient(135deg, rgba(14, 30, 68, 0.95), rgba(29, 78, 216, 0.45));
+}
+
+.ImageFrame img,
+.ImageFrame .profile-avatar {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+
+.ImageFrame .profile-avatar.avatar-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #7dd3fc;
+  font-size: 54px;
+  background: transparent;
 }
 
 .student-info {
@@ -399,6 +560,18 @@
     align-items: stretch;
   }
 
+  .ImageFrame {
+    width: 118px;
+    height: 118px;
+    min-width: 118px;
+    min-height: 118px;
+    margin-bottom: 20px;
+  }
+
+  .ImageFrame .profile-avatar.avatar-fallback {
+    font-size: 44px;
+  }
+
   .student-info {
     padding: 20px 18px;
   }
@@ -430,6 +603,66 @@
     padding: 4px 16px !important;
     flex-shrink: 0 !important;
     margin-left: auto !important;
+  }
+
+  .attachment-pdf-frame {
+    height: 480px;
+    min-height: 55vh;
+  }
+}
+
+@media (max-width: 480px) {
+  .ImageFrame {
+    width: 98px;
+    height: 98px;
+    min-width: 98px;
+    min-height: 98px;
+    margin-bottom: 16px;
+  }
+
+  .ImageFrame .profile-avatar.avatar-fallback {
+    font-size: 36px;
+  }
+}
+
+/* Instant Non-Blocking Action Toast */
+.action-toast {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  z-index: 9999;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 20px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #ffffff;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 10px 30px rgba(2, 6, 23, 0.55);
+  animation: toastSlideIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.action-toast.success {
+  background: linear-gradient(135deg, rgba(5, 150, 105, 0.92), rgba(16, 185, 129, 0.92));
+  border: 1.5px solid #6ee7b7;
+}
+
+.action-toast.error {
+  background: linear-gradient(135deg, rgba(185, 28, 28, 0.94), rgba(239, 68, 68, 0.94));
+  border: 1.5px solid #fca5a5;
+}
+
+@keyframes toastSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
 }
 

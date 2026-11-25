@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
+import { useToast } from "../context/ToastContext";
 import "./website.css";
 import "./pageAnimation.css";
 
 const ForgotPassword = () => {
   const navigate = useNavigate();
+  const toast = useToast();
 
   const [step, setStep] = useState(1);
 
@@ -25,7 +27,7 @@ const ForgotPassword = () => {
 
   const [showPassword, setShowPassword] = useState(false);
 
-  const API_BASE_URL = "https://spm-1-u37a.onrender.com/api/auth";
+  const API_BASE_URL = "http://localhost:8000/api/auth";
 
   useEffect(() => {
     if (step !== 2) return;
@@ -182,7 +184,7 @@ const ForgotPassword = () => {
       );
 
       if (res.data.success) {
-        alert("Password updated successfully!");
+        toast.success("Password updated successfully!");
         navigate("/login");
       }
     } catch (error) {

@@ -3,6 +3,11 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "dev": "concurrently \"cd server && npm run dev\" \"cd Frontend && npm run dev\"",
+    "start": "concurrently \"cd server && npm start\" \"cd Frontend && npm run dev\"",
+    "server": "cd server && npm run dev",
+    "client": "cd Frontend && npm run dev",
+    "build": "cd Frontend && npm run build",
     "RLM": "concurrently \"cd server && npm run dev\" \"cd Frontend && npm run dev\""
   },
   "devDependencies": {

@@ -1,12 +1,101 @@
-import React from 'react'
-import { NavLink, useNavigate } from 'react-router-dom'
+import React, { useEffect, useState, useCallback } from 'react'
+import { NavLink, useNavigate, useLocation } from 'react-router-dom'
+import axios from 'axios';
 import { useAuth } from '../../context/authContext';
 import './authoritySidebar.css'
 
 
 const AuthoritySidebar = () => {
-    const {user, logout} = useAuth();
+    const { user: authUser, logout } = useAuth();
+    const [freshUser, setFreshUser] = useState(null);
+    const user = freshUser || authUser;
+    const [specialPendingCount, setSpecialPendingCount] = useState(0);
     const navigate = useNavigate();
+    const location = useLocation();
+
+  const fetchSpecialPendingCount = useCallback(async (dept) => {
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) return;
+
+      const res = await axios.get("http://localhost:8000/api/student-application", {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+
+      if (res.data.success && Array.isArray(res.data.applications)) {
+        const count = res.data.applications.filter(
+          (app) =>
+            (!dept || app.department?.toLowerCase() === dept.toLowerCase()) &&
+            app.requiresSpecialPermission === true &&
+            app.specialPermissionGranted !== true &&
+            app.authorityStatus === "Pending"
+        ).length;
+        setSpecialPendingCount(count);
+      }
+    } catch (e) {
+      console.error("Failed to fetch special permission count:", e);
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const fetchFreshProfile = async () => {
+      try {
+        const res = await axios.get("http://localhost:8000/api/auth/me", {
+          headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
+        });
+        if (active && res.data.success && res.data.user) {
+          setFreshUser(res.data.user);
+        }
+      } catch (e) {
+        console.error("Could not fetch fresh user profile:", e);
+      }
+    };
+
+    if (localStorage.getItem("token")) {
+      fetchFreshProfile();
+    }
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const syncCount = async () => {
+      try {
+        const token = localStorage.getItem("token");
+        if (!token) return;
+        const res = await axios.get("http://localhost:8000/api/student-application", {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (active && res.data.success && Array.isArray(res.data.applications)) {
+          const dept = user?.department;
+          const count = res.data.applications.filter(
+            (app) =>
+              (!dept || app.department?.toLowerCase() === dept.toLowerCase()) &&
+              app.requiresSpecialPermission === true &&
+              app.specialPermissionGranted !== true &&
+              app.authorityStatus === "Pending"
+          ).length;
+          setSpecialPendingCount(count);
+        }
+      } catch (e) {
+        console.error("Failed to sync special permission count:", e);
+      }
+    };
+
+    syncCount();
+    return () => { active = false; };
+  }, [location.pathname, user?.department]);
+
+  useEffect(() => {
+    const handlePermissionUpdate = () => {
+      fetchSpecialPendingCount(user?.department);
+    };
+    window.addEventListener("specialPermissionUpdated", handlePermissionUpdate);
+    return () => {
+      window.removeEventListener("specialPermissionUpdated", handlePermissionUpdate);
+    };
+  }, [user?.department, fetchSpecialPendingCount]);
 
   const handleLogout = () => {
     
@@ -26,6 +115,9 @@ const AuthoritySidebar = () => {
         <div className="sidebar-welcome">
           <p className="welcome-text">
             <span className="welcome-tag">Welcome</span>
+            <span className="sidebar-designation">
+              {user?.designation || "Authority"}
+            </span>
             <span className="sidebar-user-name">{user?.name || "Authority"}</span>
           </p>
         </div>
@@ -84,6 +176,16 @@ const AuthoritySidebar = () => {
             <NavLink to="/authority-dashboard/acad" className="sidebar-item custom-hover">
               <i className="fa-solid fa-computer"></i>
               <span>ACAD</span>
+            </NavLink>
+          </li>
+
+          <li>
+            <NavLink to="/authority-dashboard/special-permission" className="sidebar-item custom-hover">
+              <i className="fa-solid fa-key"></i>
+              <span>5+ Exam Permission</span>
+              <span className={`sidebar-count-badge ${specialPendingCount > 0 ? "has-items" : ""}`}>
+                {specialPendingCount}
+              </span>
             </NavLink>
           </li>
 

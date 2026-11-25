@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
+import { useToast } from "../../context/ToastContext";
 import "./routine.css";
 
 const RoutineUpsh = () => {
+  const toast = useToast();
   const [file, setFile] = useState(null);
   const [latestRoutine, setLatestRoutine] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -10,7 +12,7 @@ const RoutineUpsh = () => {
   // Get the latest routine
   const fetchRoutine = async () => {
     try {
-      const res = await axios.get("https://spm-1-u37a.onrender.com/api/routine/latest");
+      const res = await axios.get("http://localhost:8000/api/routine/latest");
       if (res.data.success) setLatestRoutine(res.data.routine);
     } catch (err) {
       console.error(err);
@@ -29,7 +31,7 @@ const RoutineUpsh = () => {
   // Upload routine
   const handleUpload = async (e) => {
     e.preventDefault();
-    if (!file) return alert("Please select a PDF file first");
+    if (!file) return toast.warning("Please select a PDF file first");
 
     const data = new FormData();
     data.append("attachment", file);
@@ -37,18 +39,18 @@ const RoutineUpsh = () => {
 
     try {
       const res = await axios.post(
-        "https://spm-1-u37a.onrender.com/api/routine/upload",
+        "http://localhost:8000/api/routine/upload",
         data,
         { headers: { "Content-Type": "multipart/form-data" } }
       );
 
       if (res.data.success) {
-        alert("Routine Published Successfully!");
+        toast.success("Routine Published Successfully!");
         setFile(null);
         fetchRoutine();
       }
     } catch (err) {
-      alert(err.response?.data?.error || "Upload failed");
+      toast.error(err.response?.data?.error || "Upload failed");
     } finally {
       setLoading(false);
     }
@@ -59,14 +61,14 @@ const RoutineUpsh = () => {
     if (!window.confirm("Are you sure you want to delete this routine? This will allow you to upload a new one.")) return;
 
     try {
-      const res = await axios.delete(`https://spm-1-u37a.onrender.com/api/routine/delete/${id}`);
+      const res = await axios.delete(`http://localhost:8000/api/routine/delete/${id}`);
       if (res.data.success) {
-        alert("Routine Deleted Successfully!");
+        toast.success("Routine Deleted Successfully!");
         setLatestRoutine(null);
       }
     } catch (err) {
       console.error(err);
-      alert("Delete failed");
+      toast.error("Delete failed");
     }
   };
 
@@ -123,7 +125,7 @@ const RoutineUpsh = () => {
 
             {/* Show routine PDF */}
             <div className="pdf-viewer-frame">
-              {`https://spm-1-u37a.onrender.com/uploads/routines/${latestRoutine.filename}`}
+              {`http://localhost:8000/uploads/routines/${latestRoutine.filename}`}
             </div>
           </div>
         )}

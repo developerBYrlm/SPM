@@ -1,10 +1,13 @@
 import axios from 'axios'
 import React, { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { useToast } from '../../context/ToastContext'
+import Avatar from '../common/Avatar'
 import '../Dashboard/ViewActionButton/ViewActionButton.css'
 
 const FacultyProfile = () => {
   const { id } = useParams()
+  const toast = useToast()
   const [student, setStudent] = useState(null)
   const [loading, setLoading] = useState(true)
 
@@ -18,7 +21,7 @@ const FacultyProfile = () => {
 
       try {
         const response = await axios.get(
-          `https://spm-1-u37a.onrender.com/api/faculty/faculty-view/${id}`,
+          `http://localhost:8000/api/faculty/faculty-view/${id}`,
           {
             headers: {
               Authorization: `Bearer ${localStorage.getItem("token")}`,
@@ -31,14 +34,14 @@ const FacultyProfile = () => {
         }
       } catch (error) {
         console.error(error)
-        alert("faculty not found")
+        toast.error("Faculty not found")
       } finally {
         setLoading(false)
       }
     }
 
     fetchStudent()
-  }, [id])
+  }, [id, toast])
 
 
   if (loading) {
@@ -64,9 +67,14 @@ const FacultyProfile = () => {
 
         </div>
         <div className="ImageFrame">
-          <img
-            src={`https://spm-1-u37a.onrender.com/imageUploads/uploads/${student.user.profileImage}`}
-            alt="Student"
+          <Avatar
+            src={
+              student.user?.profileImage
+                ? `http://localhost:8000/imageUploads/uploads/${student.user.profileImage}`
+                : ""
+            }
+            alt={student.user?.name || "Faculty"}
+            className="profile-avatar"
           />
         </div>
 

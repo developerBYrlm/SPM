@@ -11,6 +11,17 @@ const userSchema = new mongoose.Schema({
         enum: ["authority", "student", "faculty", "ACAD", "IT"], 
         required: true 
     },
+    designation: {
+        type: String,
+        enum: [
+            "Department Head",
+            "Dean of the Faculty",
+            "Controller of Examination",
+            "Coordinator",
+            null
+        ],
+        default: null
+    },
     department: { 
         type: String, 
         enum: ["Developer", "CSE", "EEE", "BBA", "Law", "IT team"], 

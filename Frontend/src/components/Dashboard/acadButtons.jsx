@@ -1,10 +1,12 @@
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
+import { useToast } from "../../context/ToastContext";
 import './studentButtons.css'
 
 
-const AcadButtons = ({ id }) => {
+const AcadButtons = ({ id, onDeleteSuccess }) => {
   const navigate = useNavigate();
+  const toast = useToast();
 
   const handleRemove = async () => {
     const confirmRemove = window.confirm("Are you sure you want to remove this ACAD member?");
@@ -12,7 +14,7 @@ const AcadButtons = ({ id }) => {
     if (confirmRemove) {
       try {
         const response = await axios.delete(
-          `https://spm-1-u37a.onrender.com/api/acad/acad-remove/${id}`,
+          `http://localhost:8000/api/acad/acad-remove/${id}`,
           {
             headers: {
               Authorization: `Bearer ${localStorage.getItem("token")}`,
@@ -21,11 +23,12 @@ const AcadButtons = ({ id }) => {
         );
 
         if (response.data.success) {
-          alert("ACAD removed successfully");
-          window.location.reload();
+          toast.success("ACAD removed successfully");
+          if (onDeleteSuccess) onDeleteSuccess();
+          else setTimeout(() => window.location.reload(), 700);
         }
       } catch (error) {
-        alert(error.response?.data?.error || "Delete failed");
+        toast.error(error.response?.data?.error || "Delete failed");
       }
     }
   };

@@ -1,9 +1,12 @@
 import axios from "axios";
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { useToast } from "../../context/ToastContext";
+import AttachmentViewer from "../common/AttachmentViewer";
 import "../Dashboard/ViewActionButton/ViewActionButton.css";
 
 const MyApplication = () => {
+  const toast = useToast();
   const [app, setApp] = useState(null);
   const [loading, setLoading] = useState(true);
   const [showWarningModal, setShowWarningModal] = useState(false);
@@ -15,7 +18,7 @@ const MyApplication = () => {
         if (!token) return;
 
         const res = await axios.get(
-          "https://spm-1-u37a.onrender.com/api/student-application/my-application",
+          "http://localhost:8000/api/student-application/my-application",
           {
             headers: {
               Authorization: `Bearer ${token}`
@@ -37,14 +40,14 @@ const MyApplication = () => {
         }
       } catch (err) {
         console.error(err);
-        alert("Error fetching data");
+        toast.error("Error fetching data");
       } finally {
         setLoading(false);
       }
     };
 
     fetchApp();
-  }, []);
+  }, [toast]);
 
   if (loading) {
     return (
@@ -182,6 +185,73 @@ const MyApplication = () => {
             </div>
           )}
 
+          {/* Authorities Recommendation & Approval Overview */}
+          <div style={{
+            background: "rgba(15, 23, 42, 0.4)",
+            border: "1px solid rgba(56, 189, 248, 0.2)",
+            borderRadius: "12px",
+            padding: "16px 20px",
+            marginBottom: "22px"
+          }}>
+            <h4 style={{ margin: "0 0 12px", color: "#38bdf8", fontSize: "14.5px", textTransform: "uppercase", letterSpacing: "0.5px" }}>
+              <i className="fa-solid fa-clipboard-check" style={{ marginRight: "8px" }}></i>
+              Authorities Review & Recommendations
+            </h4>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "12px" }}>
+              <div style={{ background: "rgba(2, 6, 23, 0.4)", padding: "10px 14px", borderRadius: "8px", border: "1px solid rgba(255,255,255,0.08)" }}>
+                <div style={{ fontSize: "12px", color: "#94a3b8", fontWeight: "600", textTransform: "uppercase" }}>Department Head</div>
+                <div style={{ marginTop: "5px" }}>
+                  {app.headRecommendation?.status === "Recommended" ? (
+                    <span style={{ color: "#34d399", fontWeight: "700" }}>✓ Recommended {app.headRecommendation?.recommendedByName && `(${app.headRecommendation.recommendedByName})`}</span>
+                  ) : app.headRecommendation?.status === "Unrecommended" ? (
+                    <span style={{ color: "#f87171", fontWeight: "700" }}>✗ Not Recommended {app.headRecommendation?.recommendedByName && `(${app.headRecommendation.recommendedByName})`}</span>
+                  ) : (
+                    <span style={{ color: "#64748b", fontStyle: "italic" }}>&nbsp;</span>
+                  )}
+                </div>
+              </div>
+
+              <div style={{ background: "rgba(2, 6, 23, 0.4)", padding: "10px 14px", borderRadius: "8px", border: "1px solid rgba(255,255,255,0.08)", minHeight: "68px" }}>
+                <div style={{ fontSize: "12px", color: "#94a3b8", fontWeight: "600", textTransform: "uppercase" }}>Coordinator</div>
+                <div style={{ marginTop: "5px" }}>
+                  {app.coordinatorRecommendation?.status === "Recommended" ? (
+                    <span style={{ color: "#34d399", fontWeight: "700" }}>✓ Recommended {app.coordinatorRecommendation?.recommendedByName && `(${app.coordinatorRecommendation.recommendedByName})`}</span>
+                  ) : app.coordinatorRecommendation?.status === "Unrecommended" ? (
+                    <span style={{ color: "#f87171", fontWeight: "700" }}>✗ Not Recommended {app.coordinatorRecommendation?.recommendedByName && `(${app.coordinatorRecommendation.recommendedByName})`}</span>
+                  ) : (
+                    <span style={{ color: "#64748b", fontStyle: "italic" }}>&nbsp;</span>
+                  )}
+                </div>
+              </div>
+
+              <div style={{ background: "rgba(2, 6, 23, 0.4)", padding: "10px 14px", borderRadius: "8px", border: "1px solid rgba(255,255,255,0.08)", minHeight: "68px" }}>
+                <div style={{ fontSize: "12px", color: "#94a3b8", fontWeight: "600", textTransform: "uppercase" }}>Dean of the Faculty</div>
+                <div style={{ marginTop: "5px" }}>
+                  {app.deanRecommendation?.status === "Recommended" ? (
+                    <span style={{ color: "#34d399", fontWeight: "700" }}>✓ Recommended {app.deanRecommendation?.recommendedByName && `(${app.deanRecommendation.recommendedByName})`}</span>
+                  ) : app.deanRecommendation?.status === "Unrecommended" ? (
+                    <span style={{ color: "#f87171", fontWeight: "700" }}>✗ Not Recommended {app.deanRecommendation?.recommendedByName && `(${app.deanRecommendation.recommendedByName})`}</span>
+                  ) : (
+                    <span style={{ color: "#64748b", fontStyle: "italic" }}>Not any recommendation from Dean of the Faculty</span>
+                  )}
+                </div>
+              </div>
+
+              <div style={{ background: "rgba(2, 6, 23, 0.4)", padding: "10px 14px", borderRadius: "8px", border: "1px solid rgba(255,255,255,0.08)" }}>
+                <div style={{ fontSize: "12px", color: "#94a3b8", fontWeight: "600", textTransform: "uppercase" }}>Controller Decision</div>
+                <div style={{ marginTop: "5px" }}>
+                  <span style={{
+                    fontWeight: "800",
+                    color: app.authorityStatus === "Approved" ? "#34d399" : app.authorityStatus === "Rejected" ? "#f87171" : "#fbbf24"
+                  }}>
+                    {app.authorityStatus || "Pending"}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <div className="status-container-view">
             <div className="faculty-status-list">
               <span
@@ -192,7 +262,7 @@ const MyApplication = () => {
                     : "pending"
                   }`}
               >
-                Authority: {app.requiresSpecialPermission && !app.specialPermissionGranted
+                Controller Status: {app.requiresSpecialPermission && !app.specialPermissionGranted
                   ? "Permission Required (5+ Attended)"
                   : (app.authorityStatus || "Pending")}
               </span>
@@ -240,18 +310,7 @@ const MyApplication = () => {
 
           <pre className="reason-box">{app.reason}</pre>
 
-          {app.attachment && (
-            <div className="pdf-view">
-              <h3>Attachment:</h3>
-
-              <iframe
-                src={`https://spm-1-u37a.onrender.com/${app.attachment}`}
-                width="100%"
-                height="220px"
-                title="Attachment"
-              />
-            </div>
-          )}
+          <AttachmentViewer attachment={app.attachment} />
         </div>
       </div>
     </div>

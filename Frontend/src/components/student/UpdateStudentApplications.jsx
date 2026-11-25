@@ -2,10 +2,12 @@ import "../Dashboard/add.css";
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
+import { useToast } from "../../context/ToastContext";
 import "../Dashboard/ViewActionButton/ViewActionButton.css";
 
 const UpdateMissedExam = () => {
   const navigate = useNavigate();
+  const toast = useToast();
 
   const [loading, setLoading] = useState(true);
   const [courses, setCourses] = useState([]);
@@ -26,7 +28,7 @@ const UpdateMissedExam = () => {
         if (!token) return;
 
         const res = await axios.get(
-          "https://spm-1-u37a.onrender.com/api/student-application/my-application",
+          "http://localhost:8000/api/student-application/my-application",
           {
             headers: {
               Authorization: `Bearer ${token}`
@@ -38,7 +40,7 @@ const UpdateMissedExam = () => {
 
         if (app.authorityStatus === "Approved") {
           setIsLocked(true);
-          alert(
+          toast.warning(
             "You can't update your application because it has already been approved by authority."
           );
           navigate("/student-dashboard");
@@ -58,7 +60,7 @@ const UpdateMissedExam = () => {
         setReason(app.reason || "");
       } catch (err) {
         console.error(err);
-        alert("No application found");
+        toast.error("No application found");
         navigate("/student-dashboard");
       } finally {
         setLoading(false);
@@ -66,7 +68,7 @@ const UpdateMissedExam = () => {
     };
 
     fetchData();
-  }, [navigate]);
+  }, [navigate, toast]);
 
   useEffect(() => {
     setTotalFine(courses.length * 2000);
@@ -109,12 +111,12 @@ const UpdateMissedExam = () => {
     e.preventDefault();
 
     if (isLocked) {
-      alert("Update not allowed. Application already approved.");
+      toast.warning("Update not allowed. Application already approved.");
       return;
     }
 
     const token = localStorage.getItem("token");
-    if (!token) return alert("Unauthorized");
+    if (!token) return toast.error("Unauthorized");
 
     const fixedCourses = courses.map(course => ({
       courseTitle: course.courseTitle,
@@ -136,7 +138,7 @@ const UpdateMissedExam = () => {
 
     try {
       const res = await axios.put(
-        "https://spm-1-u37a.onrender.com/api/student-application/application-update",
+        "http://localhost:8000/api/student-application/application-update",
         data,
         {
           headers: {
@@ -147,11 +149,11 @@ const UpdateMissedExam = () => {
       );
 
       if (res.data.success) {
-        alert("Application updated successfully");
+        toast.success("Application updated successfully");
         navigate("/student-dashboard");
       }
     } catch (err) {
-      alert(
+      toast.error(
         err.response?.data?.message ||
         err.response?.data?.error ||
         "Update failed"

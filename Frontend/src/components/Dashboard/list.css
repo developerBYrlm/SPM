@@ -226,15 +226,35 @@
   color: #ffffff !important;
 }
 
+.rdt_TableCell:has(.student-image) {
+  padding: 8px 10px !important;
+  justify-content: center !important;
+}
+
 /* Table Thumbnail Images */
 .student-image {
-  width: 46px;
-  height: 46px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  aspect-ratio: 1 / 1;
+  flex-shrink: 0;
   border-radius: 50%;
   object-fit: cover;
-  border: 2px solid rgba(255, 255, 255, 0.5);
+  object-position: center;
+  overflow: hidden;
+  border: 2px solid rgba(56, 189, 248, 0.55);
   box-shadow: 0 0 12px rgba(50, 198, 244, 0.4);
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(15, 32, 68, 0.7);
+}
+
+.student-image.avatar-fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #7dd3fc;
+  font-size: 17px;
+  background: linear-gradient(135deg, rgba(14, 30, 68, 0.9), rgba(29, 78, 216, 0.45));
 }
 
 /* Table Pagination Bar */
@@ -347,8 +367,12 @@
   }
 
   .student-image {
-    width: 32px !important;
-    height: 32px !important;
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    min-height: 36px !important;
+    aspect-ratio: 1 / 1 !important;
+    font-size: 14px !important;
   }
 
   .rdt_Pagination {
@@ -386,8 +410,12 @@
   }
 
   .student-image {
-    width: 28px !important;
-    height: 28px !important;
+    width: 30px !important;
+    height: 30px !important;
+    min-width: 30px !important;
+    min-height: 30px !important;
+    aspect-ratio: 1 / 1 !important;
+    font-size: 12px !important;
   }
 }
 

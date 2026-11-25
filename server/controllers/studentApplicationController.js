@@ -11,12 +11,29 @@ import PDFDocument from "pdfkit";
 import ExamSchedule from "../models/ExamSchedule.js";
 import crypto from "crypto";
 import { notifyPendingApplicationUsers } from "../services/pendingApplicationMailService.js";
-import { notifyStudentApplicationStatusChanged } from "../services/applicationStatusMailService.js";
-import { notifyAuthoritySpecialPermission } from "../services/specialPermissionMailService.js";
+import {
+  notifyStudentApplicationStatusChanged,
+  notifyControllerOfRecommendation,
+} from "../services/applicationStatusMailService.js";
+import {
+  notifyAuthoritySpecialPermission,
+  notifyStudentSpecialPermissionGranted,
+} from "../services/specialPermissionMailService.js";
 import {
   syncNewApplicationToSheet,
   syncAuthorityStatusToSheet
 } from "../googleSheet/googleSheetService.js";
+
+// Execute slow external I/O (emails, Google Sheets) asynchronously after DB save so API responds immediately
+const dispatchBackground = (label, fn) => {
+  setImmediate(async () => {
+    try {
+      await fn();
+    } catch (err) {
+      console.error(`[BackgroundTask:${label}] error:`, err?.message || err);
+    }
+  });
+};
 
 // PDF upload
 const storage = multer.diskStorage({
@@ -172,33 +189,20 @@ export const applyStudentApplication = async (req, res) => {
 
     await application.save();
 
-    // If 6th+ special exam, notify authority with permission authorization email
-    if (requiresSpecialPermission) {
-      try {
-        await notifyAuthoritySpecialPermission({
-          application,
-          studentUser: user,
-          specialExamCount,
-          token: specialPermissionToken
-        });
-      } catch (err) {
-        console.error("Special permission authority email error:", err.message);
-      }
-    }
-
-    // Always notify assigned faculty so faculty can see and approve the application normally
-    try {
-      await notifyPendingApplicationUsers(application._id);
-    } catch (error) {
-      console.error("Pending mail notification error:", error.message);
-    }
-
-    // Automatically sync new application to Google Sheet backup (default status: "Pending")
-    try {
-      await syncNewApplicationToSheet(application);
-    } catch (error) {
-      console.error("Google Sheet initial sync error:", error.message);
-    }
+    // Run notifications and Google Sheet backup asynchronously so submission responds immediately
+    dispatchBackground("apply-notifications-and-sheet", async () => {
+      await Promise.allSettled([
+        requiresSpecialPermission
+          ? notifyAuthoritySpecialPermission({
+              application,
+              studentUser: user,
+              specialExamCount,
+              token: specialPermissionToken,
+            })
+          : notifyPendingApplicationUsers(application._id),
+        syncNewApplicationToSheet(application),
+      ]);
+    });
 
     res.status(201).json({
       success: true,
@@ -224,7 +228,7 @@ export const applyStudentApplication = async (req, res) => {
 // Get all applications
 export const getAllApplications = async (req, res) => {
   try {
-    const loggedUser = await User.findById(req.user.id);
+    const loggedUser = req.user || (await User.findById(req.user.id));
 
     if (!loggedUser) {
       return res.status(404).json({
@@ -236,7 +240,9 @@ export const getAllApplications = async (req, res) => {
     let query = {};
     let currentFacultyAcr = "";
 
-    if (loggedUser.role?.toLowerCase() === "faculty") {
+    const userRole = loggedUser.role?.toLowerCase();
+
+    if (userRole === "faculty") {
       currentFacultyAcr = await getFacultyAcronym(loggedUser);
 
       console.log("currentFacultyAcr =", currentFacultyAcr);
@@ -250,20 +256,42 @@ export const getAllApplications = async (req, res) => {
 
       query = {
         department: loggedUser.department,
-        $or: [
+        $and: [
           {
-            "facultyStatuses.facultyAcr": {
-              $regex: `^${currentFacultyAcr}$`,
-              $options: "i",
-            },
+            $or: [
+              {
+                "facultyStatuses.facultyAcr": {
+                  $regex: `^${currentFacultyAcr}$`,
+                  $options: "i",
+                },
+              },
+              {
+                "courses.facultyAcr": {
+                  $regex: `^${currentFacultyAcr}$`,
+                  $options: "i",
+                },
+              },
+            ],
           },
           {
-            "courses.facultyAcr": {
-              $regex: `^${currentFacultyAcr}$`,
-              $options: "i",
-            },
+            $or: [
+              { requiresSpecialPermission: { $ne: true } },
+              { specialPermissionGranted: true },
+            ],
           },
         ],
+      };
+    } else if (userRole === "acad") {
+      query = {
+        department: loggedUser.department,
+        $or: [
+          { requiresSpecialPermission: { $ne: true } },
+          { specialPermissionGranted: true },
+        ],
+      };
+    } else if (userRole === "authority") {
+      query = {
+        department: loggedUser.department,
       };
     }
 
@@ -274,7 +302,11 @@ export const getAllApplications = async (req, res) => {
     console.log("Query:", JSON.stringify(query, null, 2));
 
     const applications = await StudentApplication.find(query)
-      .populate("user", "name userID email role department")
+      .populate("user", "name userID email role department profileImage designation")
+      .populate("approvedByAuthority", "name userID email role department designation")
+      .populate("headRecommendation.recommendedBy", "name userID designation")
+      .populate("coordinatorRecommendation.recommendedBy", "name userID designation")
+      .populate("deanRecommendation.recommendedBy", "name userID designation")
       .sort({ createdAt: -1 });
 
     console.log("Applications Found:", applications.length);
@@ -308,7 +340,7 @@ export const getAllApplications = async (req, res) => {
 // Get single application
 export const getApplicationById = async (req, res) => {
   try {
-    const loggedUser = await User.findById(req.user.id);
+    const loggedUser = req.user || (await User.findById(req.user.id));
 
     if (!loggedUser) {
       return res.status(404).json({
@@ -318,7 +350,11 @@ export const getApplicationById = async (req, res) => {
     }
 
     let application = await StudentApplication.findById(req.params.id)
-      .populate("user", "name userID email role department");
+      .populate("user", "name userID email role department profileImage designation")
+      .populate("approvedByAuthority", "name userID email role department designation")
+      .populate("headRecommendation.recommendedBy", "name userID designation")
+      .populate("coordinatorRecommendation.recommendedBy", "name userID designation")
+      .populate("deanRecommendation.recommendedBy", "name userID designation");
 
     if (!application) {
       return res.status(404).json({
@@ -427,7 +463,12 @@ export const getMyApplication = async (req, res) => {
   try {
     let application = await StudentApplication.findOne({
       user: req.user.id
-    }).populate("user", "name userID email role department");
+    })
+      .populate("user", "name userID email role department profileImage designation")
+      .populate("approvedByAuthority", "name userID email role department designation")
+      .populate("headRecommendation.recommendedBy", "name userID designation")
+      .populate("coordinatorRecommendation.recommendedBy", "name userID designation")
+      .populate("deanRecommendation.recommendedBy", "name userID designation");
 
     if (!application) {
       return res.status(404).json({
@@ -456,13 +497,31 @@ export const getMyApplication = async (req, res) => {
 // Update student application status
 export const updateApplicationStatus = async (req, res) => {
   try {
-    const { status } = req.body;
+    const { status, comment = "" } = req.body;
 
     const allowedStatuses = [
       "approved_by_authority",
       "rejected_by_authority",
+      "approved_by_controller",
+      "rejected_by_controller",
       "approved_by_faculty",
-      "rejected_by_faculty"
+      "rejected_by_faculty",
+      "recommend_by_head",
+      "unrecommend_by_head",
+      "recommended_by_head",
+      "unrecommended_by_head",
+      "recommend_by_coordinator",
+      "unrecommend_by_coordinator",
+      "recommended_by_coordinator",
+      "unrecommended_by_coordinator",
+      "recommend_by_dean",
+      "unrecommend_by_dean",
+      "recommended_by_dean",
+      "unrecommended_by_dean",
+      "recommend",
+      "unrecommend",
+      "recommended",
+      "unrecommended"
     ];
 
     if (!allowedStatuses.includes(status)) {
@@ -472,7 +531,7 @@ export const updateApplicationStatus = async (req, res) => {
       });
     }
 
-    const loggedUser = await User.findById(req.user.id);
+    const loggedUser = req.user || (await User.findById(req.user.id));
 
     if (!loggedUser) {
       return res.status(404).json({
@@ -481,9 +540,7 @@ export const updateApplicationStatus = async (req, res) => {
       });
     }
 
-    let application = await StudentApplication.findById(
-      req.params.id
-    );
+    let application = await StudentApplication.findById(req.params.id);
 
     if (!application) {
       return res.status(404).json({
@@ -495,52 +552,145 @@ export const updateApplicationStatus = async (req, res) => {
     let statusChanged = false;
     let changedRole = "";
     let changedStatus = "";
+    let recommendationEmailPayload = null;
+    let shouldSyncAuthoritySheet = false;
+
+    const userRole = loggedUser.role?.toLowerCase();
+    const designation = loggedUser.designation || "";
 
     // ==========================================
-    // AUTHORITY APPROVAL
+    // 1. SUB-AUTHORITY RECOMMENDATIONS
+    // (Department Head, Coordinator, Dean of the Faculty)
     // ==========================================
+    const isRecommendationAction =
+      status.includes("recommend") ||
+      status.includes("recommended") ||
+      status.includes("unrecommend") ||
+      status.includes("unrecommended");
 
-    if (status === "approved_by_authority") {
-      if (loggedUser.role?.toLowerCase() !== "authority") {
+    if (isRecommendationAction) {
+      if (userRole !== "authority") {
         return res.status(403).json({
           success: false,
-          message:
-            "Only an authority user can approve this application"
+          message: "Only authority members can submit recommendations"
         });
       }
 
-      const studentProfile = await Student.findOne({
-        user: application.user
-      }).populate({
-        path: "user",
-        select: "role"
-      });
+      // Determine which sub-authority is recommending
+      let targetSubRole = "";
+      if (status.includes("head") || designation === "Department Head") {
+        targetSubRole = "head";
+      } else if (status.includes("coordinator") || designation === "Coordinator") {
+        targetSubRole = "coordinator";
+      } else if (status.includes("dean") || designation === "Dean of the Faculty") {
+        targetSubRole = "dean";
+      } else {
+        // Fallback for general authority without explicit designation
+        targetSubRole = "head";
+      }
 
-      if (
-        !studentProfile ||
-        !studentProfile.user ||
-        studentProfile.user.role?.toLowerCase() !== "student"
-      ) {
-        return res.status(404).json({
+      const recStatus =
+        status.includes("unrecommend") || status.includes("unrecommended")
+          ? "Unrecommended"
+          : "Recommended";
+
+      if (targetSubRole === "head") {
+        application.headRecommendation = {
+          status: recStatus,
+          recommendedBy: loggedUser._id,
+          recommendedByName: loggedUser.name,
+          recommendedAt: new Date(),
+          comment: comment || ""
+        };
+        application.markModified("headRecommendation");
+        changedRole = `Department Head (${loggedUser.name})`;
+      } else if (targetSubRole === "coordinator") {
+        application.coordinatorRecommendation = {
+          status: recStatus,
+          recommendedBy: loggedUser._id,
+          recommendedByName: loggedUser.name,
+          recommendedAt: new Date(),
+          comment: comment || ""
+        };
+        application.markModified("coordinatorRecommendation");
+        changedRole = `Coordinator (${loggedUser.name})`;
+      } else if (targetSubRole === "dean") {
+        application.deanRecommendation = {
+          status: recStatus,
+          recommendedBy: loggedUser._id,
+          recommendedByName: loggedUser.name,
+          recommendedAt: new Date(),
+          comment: comment || ""
+        };
+        application.markModified("deanRecommendation");
+        changedRole = `Dean of the Faculty (${loggedUser.name})`;
+      }
+
+      statusChanged = true;
+      changedStatus = recStatus;
+
+      // Queue Controller recommendation email for non-blocking background delivery AFTER save
+      recommendationEmailPayload = {
+        applicationId: application._id,
+        recommenderUser: loggedUser,
+        recommendationType: recStatus
+      };
+    }
+
+    // ==========================================
+    // 2. CONTROLLER OF EXAMINATION DECISION (Approval / Rejection)
+    // ==========================================
+    else if (
+      status === "approved_by_controller" ||
+      status === "rejected_by_controller" ||
+      status === "approved_by_authority" ||
+      status === "rejected_by_authority"
+    ) {
+      if (userRole !== "authority") {
+        return res.status(403).json({
           success: false,
-          message:
-            "Valid student profile not found for this application"
+          message: "Only an authority user can approve or reject this application"
         });
       }
 
-      const wasAlreadyApproved =
-        application.authorityStatus === "Approved";
+      // Check if user is Department Head, Coordinator, or Dean
+      // Only Controller of Examination (or legacy authority with no designation) can execute final approval/rejection!
+      if (
+        designation &&
+        designation !== "Controller of Examination" &&
+        designation !== null
+      ) {
+        return res.status(403).json({
+          success: false,
+          message: `As ${designation}, your role is to Recommend or Unrecommend. Only the Controller of Examination can issue final Approval or Rejection.`
+        });
+      }
 
-      application.authorityStatus = "Approved";
+      if (status === "approved_by_controller" || status === "approved_by_authority") {
+        const studentProfile = await Student.findOne({
+          user: application.user
+        }).populate({
+          path: "user",
+          select: "role"
+        });
 
+        if (
+          !studentProfile ||
+          !studentProfile.user ||
+          studentProfile.user.role?.toLowerCase() !== "student"
+        ) {
+          return res.status(404).json({
+            success: false,
+            message: "Valid student profile not found for this application"
+          });
+        }
 
-      application.approvedByAuthority =
-        loggedUser._id;
+        const wasAlreadyApproved = application.authorityStatus === "Approved";
+        application.authorityStatus = "Approved";
+        application.approvedByAuthority = loggedUser._id;
 
-
-      if (application.specialExamCounted !== true) {
-        const updatedStudent =
-          await Student.findOneAndUpdate(
+        if (application.specialExamCounted !== true) {
+          const updatedStudent = await Student.findOneAndUpdate(
             {
               _id: studentProfile._id,
               user: application.user
@@ -556,80 +706,64 @@ export const updateApplicationStatus = async (req, res) => {
             }
           );
 
-        if (!updatedStudent) {
-          return res.status(500).json({
-            success: false,
-            message:
-              "Application approval failed because student special exam count could not be updated"
+          if (!updatedStudent) {
+            return res.status(500).json({
+              success: false,
+              message:
+                "Application approval failed because student special exam count could not be updated"
+            });
+          }
+
+          application.specialExamCounted = true;
+
+          console.log("Special exam count increased:", {
+            studentId: updatedStudent.studentId,
+            specialExamCount: updatedStudent.specialExamCount,
+            applicationId: application._id.toString()
           });
+        } else {
+          console.log(
+            "Special exam count already recorded for application:",
+            application._id.toString()
+          );
         }
 
-        application.specialExamCounted = true;
+        statusChanged =
+          !wasAlreadyApproved ||
+          application.approvedByAuthority?.toString() !==
+            loggedUser._id.toString();
 
-        console.log("Special exam count increased:", {
-          studentId: updatedStudent.studentId,
-          specialExamCount:
-            updatedStudent.specialExamCount,
-          applicationId:
-            application._id.toString()
-        });
+        changedRole = `Controller of Examination (${loggedUser.name})`;
+        changedStatus = "Approved";
       } else {
-        console.log(
-          "Special exam count already recorded for application:",
-          application._id.toString()
-        );
+        // Rejection
+        statusChanged = application.authorityStatus !== "Rejected";
+        application.authorityStatus = "Rejected";
+        application.approvedByAuthority = null;
+
+        changedRole = `Controller of Examination (${loggedUser.name})`;
+        changedStatus = "Rejected";
       }
 
-      statusChanged =
-        !wasAlreadyApproved ||
-        application.approvedByAuthority?.toString() !==
-          loggedUser._id.toString();
-
-      changedRole = `Authority (${loggedUser.name})`;
-      changedStatus = "Approved";
+      // Queue Google Sheet sync for non-blocking background execution
+      shouldSyncAuthoritySheet = true;
     }
 
     // ==========================================
-    // AUTHORITY REJECTION
+    // 3. FACULTY COURSE APPROVAL OR REJECTION
     // ==========================================
-
-    if (status === "rejected_by_authority") {
-      if (loggedUser.role?.toLowerCase() !== "authority") {
-        return res.status(403).json({
-          success: false,
-          message:
-            "Only an authority user can reject this application"
-        });
-      }
-
-      statusChanged =
-        application.authorityStatus !== "Rejected";
-
-      application.authorityStatus = "Rejected";
-      application.approvedByAuthority = null;
-
-      changedRole = `Authority (${loggedUser.name})`;
-      changedStatus = "Rejected";
-    }
-
-    // ==========================================
-    // FACULTY APPROVAL OR REJECTION
-    // ==========================================
-
-    if (
+    else if (
       status === "approved_by_faculty" ||
       status === "rejected_by_faculty"
     ) {
-      if (loggedUser.role?.toLowerCase() !== "faculty") {
+      if (userRole !== "faculty") {
         return res.status(403).json({
           success: false,
-          message:
-            "Only faculty can update faculty status"
+          message: "Only faculty can update faculty status"
         });
       }
 
-      const facultyAcr =
-        await getFacultyAcronym(loggedUser);
+      const facultyAcr = await getFacultyAcronym(loggedUser);
 
       if (!facultyAcr) {
         return res.status(400).json({
@@ -642,34 +776,27 @@ export const updateApplicationStatus = async (req, res) => {
         !application.facultyStatuses ||
         application.facultyStatuses.length === 0
       ) {
-        application.facultyStatuses =
-          buildFacultyStatuses(application.courses);
+        application.facultyStatuses = buildFacultyStatuses(
+          application.courses
+        );
       }
 
-      const facultyStatus =
-        application.facultyStatuses.find(
-          item =>
-            item.facultyAcr
-              ?.trim()
-              .toUpperCase() === facultyAcr
-        );
+      const facultyStatus = application.facultyStatuses.find(
+        item =>
+          item.facultyAcr?.trim().toUpperCase() === facultyAcr
+      );
 
       if (!facultyStatus) {
         return res.status(403).json({
           success: false,
-          message:
-            `This application is not assigned to faculty ${facultyAcr}`
+          message: `This application is not assigned to faculty ${facultyAcr}`
         });
       }
 
       const newFacultyStatus =
-        status === "approved_by_faculty"
-          ? "Approved"
-          : "Rejected";
+        status === "approved_by_faculty" ? "Approved" : "Rejected";
 
-      statusChanged =
-        facultyStatus.status !== newFacultyStatus;
-
+      statusChanged = facultyStatus.status !== newFacultyStatus;
       facultyStatus.status = newFacultyStatus;
 
       application.markModified("facultyStatuses");
@@ -678,58 +805,44 @@ export const updateApplicationStatus = async (req, res) => {
       changedStatus = newFacultyStatus;
     }
 
-    application.markModified(
-      "approvedByAuthority"
-    );
-
+    application.markModified("approvedByAuthority");
     await application.save();
 
-    application =
-      await StudentApplication.findById(
-        application._id
-      )
-        .populate(
-          "approvedByAuthority",
-          "name email userID role department"
-        )
-        .populate(
-          "user",
-          "name email userID role department"
-        );
+    await application.populate([
+      { path: "approvedByAuthority", select: "name email userID role department designation" },
+      { path: "user", select: "name email userID role department designation" },
+      { path: "headRecommendation.recommendedBy", select: "name userID designation" },
+      { path: "coordinatorRecommendation.recommendedBy", select: "name userID designation" },
+      { path: "deanRecommendation.recommendedBy", select: "name userID designation" }
+    ]);
 
-    console.log("Updated application status:", {
-      applicationId: application._id,
-      authorityStatus:
-        application.authorityStatus,
-      specialExamCounted:
-        application.specialExamCounted,
-      approvedByAuthority:
-        application.approvedByAuthority
-    });
+    // Dispatch emails and Google Sheet sync asynchronously after DB save so response is instant
+    if (recommendationEmailPayload || shouldSyncAuthoritySheet || statusChanged) {
+      const appIdForBg = application._id;
+      const studentIdForSheet = application.studentId;
+      const authStatusForSheet = application.authorityStatus;
+      const userIdForMail = loggedUser._id;
 
-    if (statusChanged) {
-      try {
-        await notifyStudentApplicationStatusChanged({
-          applicationId: application._id,
-          changedByUserId: req.user.id,
-          changedRole,
-          changedStatus
-        });
-      } catch (error) {
-        console.error(
-          "Student status mail error:",
-          error.message
-        );
-      }
-    }
-
-    // Sync updated authority status to Google Sheet
-    if (status === "approved_by_authority" || status === "rejected_by_authority") {
-      try {
-        await syncAuthorityStatusToSheet(application.studentId, application.authorityStatus);
-      } catch (error) {
-        console.error("Google Sheet authority status sync error:", error.message);
-      }
+      dispatchBackground("status-update-side-effects", async () => {
+        const jobs = [];
+        if (recommendationEmailPayload) {
+          jobs.push(notifyControllerOfRecommendation(recommendationEmailPayload));
+        }
+        if (shouldSyncAuthoritySheet) {
+          jobs.push(syncAuthorityStatusToSheet(studentIdForSheet, authStatusForSheet));
+        }
+        if (statusChanged) {
+          jobs.push(
+            notifyStudentApplicationStatusChanged({
+              applicationId: appIdForBg,
+              changedByUserId: userIdForMail,
+              changedRole,
+              changedStatus
+            })
+          );
+        }
+        await Promise.allSettled(jobs);
+      });
     }
 
     return res.status(200).json({
@@ -740,11 +853,7 @@ export const updateApplicationStatus = async (req, res) => {
       application
     });
   } catch (error) {
-    console.error(
-      "Update application status error:",
-      error
-    );
-
+    console.error("Update application status error:", error);
     return res.status(500).json({
       success: false,
       error: error.message
@@ -803,7 +912,7 @@ export const downloadAdmitCard = async (req, res) => {
       )
       .populate(
         "approvedByAuthority",
-        "name email userID role department"
+        "name email userID role department designation"
       );
 
     if (!application) {
@@ -877,6 +986,11 @@ export const downloadAdmitCard = async (req, res) => {
       "../assets/approved-stamp.png"
     );
 
+    const nubLogoPath = path.resolve(
+      __dirname,
+      "../assets/nub-logo.png"
+    );
+
     console.log("Signature font path:", signatureFontPath);
     console.log(
       "Signature font exists:",
@@ -889,13 +1003,7 @@ export const downloadAdmitCard = async (req, res) => {
       fs.existsSync(stampPath)
     );
 
-    if (!fs.existsSync(signatureFontPath)) {
-      return res.status(500).json({
-        success: false,
-        message:
-          "Signature font file not found inside server/assets/fonts"
-      });
-    }
+    let hasSignatureFont = false;
 
     // ==========================================
     // RESPONSE HEADERS
@@ -927,11 +1035,18 @@ export const downloadAdmitCard = async (req, res) => {
       }
     });
 
-    // Register signature font
-    doc.registerFont(
-      "SignatureFont",
-      signatureFontPath
-    );
+    // Register signature font if exists
+    if (fs.existsSync(signatureFontPath)) {
+      try {
+        doc.registerFont(
+          "SignatureFont",
+          signatureFontPath
+        );
+        hasSignatureFont = true;
+      } catch (fErr) {
+        console.warn("SignatureFont registration warning:", fErr.message);
+      }
+    }
 
     doc.pipe(res);
 
@@ -942,16 +1057,32 @@ export const downloadAdmitCard = async (req, res) => {
     const pageWidth = doc.page.width;
     const pageHeight = doc.page.height;
 
-    const leftMargin = 30;
-    const rightMargin = 30;
+    const leftMargin = 40;
+    const rightMargin = 40;
 
     const contentWidth =
       pageWidth - leftMargin - rightMargin;
 
-    const primaryColor = "#111111";
-    const borderColor = "#555555";
-    const lightBackground = "#F0F2F5";
+    const navyColor = "#1B367C";
+    const primaryColor = "#1E293B";
+    const mutedColor = "#64748B";
+    const borderColor = "#CBD5E1";
+    const lightBackground = "#F8FAFC";
     const greenColor = "#008C2E";
+    const greenBg = "#E8F7EE";
+
+    // Outer double border frame for official A4 certificate look
+    doc
+      .rect(22, 22, pageWidth - 44, pageHeight - 44)
+      .lineWidth(1.4)
+      .strokeColor(navyColor)
+      .stroke();
+
+    doc
+      .rect(26, 26, pageWidth - 52, pageHeight - 52)
+      .lineWidth(0.5)
+      .strokeColor("#94A3B8")
+      .stroke();
 
     // ==========================================
     // HELPER FUNCTIONS
@@ -1047,20 +1178,25 @@ export const downloadAdmitCard = async (req, res) => {
       y
     ) => {
       doc
+        .rect(leftMargin, y + 1, 3.5, 11)
+        .fillColor(navyColor)
+        .fill();
+
+      doc
         .font("Helvetica-Bold")
-        .fontSize(11)
-        .fillColor(primaryColor)
+        .fontSize(10.2)
+        .fillColor(navyColor)
         .text(
           `${number}. ${title.toUpperCase()}`,
-          leftMargin,
+          leftMargin + 9,
           y,
           {
-            width: contentWidth,
+            width: contentWidth - 9,
             lineBreak: false
           }
         );
 
-      return y + 16;
+      return y + 17;
     };
 
     const drawInfoLine = (
@@ -1068,13 +1204,15 @@ export const downloadAdmitCard = async (req, res) => {
       value,
       x,
       y,
-      labelWidth = 78,
-      totalWidth = 250
+      labelWidth = 84,
+      totalWidth = 235,
+      valueColor = primaryColor,
+      valueFont = "Helvetica"
     ) => {
       doc
         .font("Helvetica-Bold")
         .fontSize(8.5)
-        .fillColor(primaryColor)
+        .fillColor(mutedColor)
         .text(
           `${label}:`,
           x,
@@ -1091,27 +1229,98 @@ export const downloadAdmitCard = async (req, res) => {
         y,
         totalWidth - labelWidth,
         {
-          font: "Helvetica",
-          fontSize: 8.5,
-          minimumFontSize: 7
+          font: valueFont,
+          fontSize: 8.8,
+          minimumFontSize: 7,
+          color: valueColor
         }
       );
     };
 
     // ==========================================
-    // UNIVERSITY HEADER
+    // UNIVERSITY HEADER & LOGO BANNER
     // ==========================================
 
-    let currentY = 27;
+    let currentY = 34;
+    let logoRendered = false;
+
+    if (fs.existsSync(nubLogoPath)) {
+      try {
+        const logoBoxWidth = 196;
+        const logoBoxHeight = 96;
+        const logoX = (pageWidth - logoBoxWidth) / 2;
+
+        doc.image(nubLogoPath, logoX, currentY, {
+          fit: [logoBoxWidth, logoBoxHeight],
+          align: "center",
+          valign: "center"
+        });
+
+        currentY += logoBoxHeight + 6;
+        logoRendered = true;
+      } catch (logoError) {
+        console.error(
+          "University logo could not be loaded:",
+          logoError.message
+        );
+      }
+    }
+
+    if (!logoRendered) {
+      doc
+        .font("Helvetica-Bold")
+        .fontSize(18)
+        .fillColor(navyColor)
+        .text(
+          "NORTHERN UNIVERSITY BANGLADESH",
+          leftMargin,
+          currentY + 12,
+          {
+            width: contentWidth,
+            align: "center",
+            lineBreak: false
+          }
+        );
+
+      doc
+        .font("Helvetica-Oblique")
+        .fontSize(8.5)
+        .fillColor(mutedColor)
+        .text(
+          "Knowledge for Innovation and Change",
+          leftMargin,
+          currentY + 34,
+          {
+            width: contentWidth,
+            align: "center",
+            lineBreak: false
+          }
+        );
+
+      currentY += 58;
+    }
+
+    // Navy Title Ribbon Banner
+    const ribbonHeight = 24;
+    doc
+      .rect(leftMargin, currentY, contentWidth, ribbonHeight)
+      .fillColor(navyColor)
+      .fill();
+
+    // Subtle green underline bar below title ribbon
+    doc
+      .rect(leftMargin, currentY + ribbonHeight, contentWidth, 2)
+      .fillColor(greenColor)
+      .fill();
 
     doc
       .font("Helvetica-Bold")
-      .fontSize(18)
-      .fillColor(primaryColor)
+      .fontSize(11)
+      .fillColor("#FFFFFF")
       .text(
-        "NORTHERN UNIVERSITY BANGLADESH",
+        "SPECIAL EXAMINATION ADMIT CARD",
         leftMargin,
-        currentY,
+        currentY + 6.5,
         {
           width: contentWidth,
           align: "center",
@@ -1119,36 +1328,71 @@ export const downloadAdmitCard = async (req, res) => {
         }
       );
 
-    currentY += 22;
+    currentY += ribbonHeight + 10;
+
+    // Document Metadata Sub-bar
+    const admitRefYear = new Date(
+      application.updatedAt ||
+        application.createdAt ||
+        Date.now()
+    ).getFullYear();
+    const admitRefCode = `NUB-${safeText(application.studentId)}-${admitRefYear}`;
+    const issuedDateText = formatPdfDate(new Date());
 
     doc
       .font("Helvetica-Bold")
-      .fontSize(10.8)
-      .fillColor(primaryColor)
+      .fontSize(8)
+      .fillColor(mutedColor)
       .text(
-        "SPECIAL EXAM ADMIT CARD",
+        `Admit Ref: ${admitRefCode}`,
         leftMargin,
-        currentY,
+        currentY + 2,
         {
-          width: contentWidth,
+          width: 240,
+          lineBreak: false
+        }
+      );
+
+    // Approved status badge on top-right of sub-bar
+    const badgeWidth = 70;
+    const badgeHeight = 14;
+    const badgeX = pageWidth - rightMargin - badgeWidth;
+
+    doc
+      .roundedRect(badgeX, currentY, badgeWidth, badgeHeight, 3)
+      .fillAndStroke(greenBg, greenColor);
+
+    doc
+      .font("Helvetica-Bold")
+      .fontSize(7.5)
+      .fillColor(greenColor)
+      .text(
+        "APPROVED",
+        badgeX,
+        currentY + 3.5,
+        {
+          width: badgeWidth,
           align: "center",
+          lineBreak: false
+        }
+      );
+
+    doc
+      .font("Helvetica")
+      .fontSize(8)
+      .fillColor(mutedColor)
+      .text(
+        `Issued: ${issuedDateText}`,
+        badgeX - 135,
+        currentY + 2.5,
+        {
+          width: 126,
+          align: "right",
           lineBreak: false
         }
       );
 
     currentY += 20;
-
-    doc
-      .moveTo(leftMargin, currentY)
-      .lineTo(
-        pageWidth - rightMargin,
-        currentY
-      )
-      .lineWidth(0.8)
-      .strokeColor(borderColor)
-      .stroke();
-
-    currentY += 14;
 
     // ==========================================
     // 1. STUDENT INFORMATION
@@ -1160,18 +1404,40 @@ export const downloadAdmitCard = async (req, res) => {
       currentY
     );
 
-    const firstColumnX = leftMargin;
+    const infoCardHeight = 76;
+
+    doc
+      .rect(
+        leftMargin,
+        currentY,
+        contentWidth,
+        infoCardHeight
+      )
+      .fillAndStroke(lightBackground, borderColor);
+
+    doc
+      .rect(leftMargin, currentY, 3, infoCardHeight)
+      .fillColor(navyColor)
+      .fill();
+
+    const firstColumnX = leftMargin + 14;
     const secondColumnX =
-      leftMargin + 270;
+      leftMargin + contentWidth * 0.51;
+    const col1TotalWidth = contentWidth * 0.46;
+    const col2TotalWidth = contentWidth * 0.45;
+
+    let infoRowY = currentY + 13;
 
     drawInfoLine(
       "Name",
       application.name ||
         application.user?.name,
       firstColumnX,
-      currentY,
+      infoRowY,
       78,
-      250
+      col1TotalWidth,
+      primaryColor,
+      "Helvetica-Bold"
     );
 
     drawInfoLine(
@@ -1179,52 +1445,54 @@ export const downloadAdmitCard = async (req, res) => {
       application.studentId ||
         application.user?.userID,
       secondColumnX,
-      currentY,
-      82,
-      235
+      infoRowY,
+      78,
+      col2TotalWidth,
+      navyColor,
+      "Helvetica-Bold"
     );
 
-    currentY += 15;
+    infoRowY += 20;
 
     drawInfoLine(
       "Department",
       application.department,
       firstColumnX,
-      currentY,
+      infoRowY,
       78,
-      250
+      col1TotalWidth
     );
 
     drawInfoLine(
       "Semester",
       application.semester,
       secondColumnX,
-      currentY,
-      82,
-      235
+      infoRowY,
+      78,
+      col2TotalWidth
     );
 
-    currentY += 15;
+    infoRowY += 20;
 
     drawInfoLine(
       "Section",
       application.section,
       firstColumnX,
-      currentY,
+      infoRowY,
       78,
-      250
+      col1TotalWidth
     );
 
     drawInfoLine(
       "Exam Type",
       application.missedExamType,
       secondColumnX,
-      currentY,
-      82,
-      235
+      infoRowY,
+      78,
+      col2TotalWidth
     );
 
-    currentY += 23;
+    currentY += infoCardHeight + 16;
 
     // ==========================================
     // 2. MISSED EXAM TABLE
@@ -1239,27 +1507,20 @@ export const downloadAdmitCard = async (req, res) => {
     const tableX = leftMargin;
     const tableWidth = contentWidth;
 
-    const courseColumnWidth =
-      tableWidth * 0.46;
+    const slColumnWidth = tableWidth * 0.08;
+    const courseColumnWidth = tableWidth * 0.42;
+    const dateColumnWidth = tableWidth * 0.20;
+    const facultyColumnWidth = tableWidth * 0.30;
 
-    const dateColumnWidth =
-      tableWidth * 0.22;
+    const slColumnX = tableX;
+    const courseColumnX = slColumnX + slColumnWidth;
+    const dateColumnX = courseColumnX + courseColumnWidth;
+    const facultyColumnX = dateColumnX + dateColumnWidth;
 
-    const facultyColumnWidth =
-      tableWidth * 0.32;
+    const headerHeight = 24;
+    const rowHeight = 24;
 
-    const courseColumnX = tableX;
-
-    const dateColumnX =
-      courseColumnX + courseColumnWidth;
-
-    const facultyColumnX =
-      dateColumnX + dateColumnWidth;
-
-    const headerHeight = 27;
-    const rowHeight = 27;
-
-    // Table header background
+    // Table header navy background
     doc
       .rect(
         tableX,
@@ -1267,74 +1528,71 @@ export const downloadAdmitCard = async (req, res) => {
         tableWidth,
         headerHeight
       )
-      .fillColor(lightBackground)
-      .fill();
+      .fillAndStroke(navyColor, navyColor);
 
-    // Table header border
-    doc
-      .rect(
-        tableX,
-        currentY,
-        tableWidth,
-        headerHeight
-      )
-      .lineWidth(0.7)
-      .strokeColor(borderColor)
-      .stroke();
+    // Subtle vertical dividers inside header
+    [courseColumnX, dateColumnX, facultyColumnX].forEach((colX) => {
+      doc
+        .moveTo(colX, currentY)
+        .lineTo(colX, currentY + headerHeight)
+        .lineWidth(0.5)
+        .strokeColor("#3B5998")
+        .stroke();
+    });
 
-    // Header column lines
-    doc
-      .moveTo(dateColumnX, currentY)
-      .lineTo(
-        dateColumnX,
-        currentY + headerHeight
-      )
-      .stroke();
-
-    doc
-      .moveTo(facultyColumnX, currentY)
-      .lineTo(
-        facultyColumnX,
-        currentY + headerHeight
-      )
-      .stroke();
+    fitText(
+      "SL",
+      slColumnX + 2,
+      currentY + 7.5,
+      slColumnWidth - 4,
+      {
+        font: "Helvetica-Bold",
+        fontSize: 8.5,
+        minimumFontSize: 7,
+        align: "center",
+        color: "#FFFFFF"
+      }
+    );
 
     fitText(
       "Course ID & Name",
-      courseColumnX + 5,
-      currentY + 8,
-      courseColumnWidth - 10,
+      courseColumnX + 8,
+      currentY + 7.5,
+      courseColumnWidth - 16,
       {
         font: "Helvetica-Bold",
-        fontSize: 9,
+        fontSize: 8.5,
         minimumFontSize: 7,
-        align: "center"
+        align: "left",
+        color: "#FFFFFF"
       }
     );
 
     fitText(
       "Missed Date",
-      dateColumnX + 5,
-      currentY + 8,
-      dateColumnWidth - 10,
+      dateColumnX + 4,
+      currentY + 7.5,
+      dateColumnWidth - 8,
       {
         font: "Helvetica-Bold",
-        fontSize: 9,
+        fontSize: 8.5,
         minimumFontSize: 7,
-        align: "center"
+        align: "center",
+        color: "#FFFFFF"
       }
     );
 
     fitText(
       "Faculty Name (Acronym)",
-      facultyColumnX + 5,
-      currentY + 8,
-      facultyColumnWidth - 10,
+      facultyColumnX + 6,
+      currentY + 7.5,
+      facultyColumnWidth - 12,
       {
         font: "Helvetica-Bold",
-        fontSize: 9,
+        fontSize: 8.5,
         minimumFontSize: 7,
-        align: "center"
+        align: "center",
+        color: "#FFFFFF"
       }
     );
 
@@ -1350,7 +1608,7 @@ export const downloadAdmitCard = async (req, res) => {
       ? application.courses
       : [];
 
-    courses.forEach((course) => {
+    courses.forEach((course, idx) => {
       const facultyAcronym =
         course.facultyAcr
           ?.toString()
@@ -1380,7 +1638,9 @@ export const downloadAdmitCard = async (req, res) => {
           ? facultyAcronym
           : `${facultyName} (${facultyAcronym})`;
 
-      // Row background
+      const rowBg = idx % 2 === 1 ? lightBackground : "#FFFFFF";
+
+      // Row background & border
       doc
         .rect(
           tableX,
@@ -1388,59 +1648,50 @@ export const downloadAdmitCard = async (req, res) => {
           tableWidth,
           rowHeight
         )
-        .fillColor("#FFFFFF")
-        .fill();
+        .fillAndStroke(rowBg, borderColor);
 
-      // Row outer border
-      doc
-        .rect(
-          tableX,
-          currentY,
-          tableWidth,
-          rowHeight
-        )
-        .lineWidth(0.7)
-        .strokeColor(borderColor)
-        .stroke();
+      // Column divider lines
+      [courseColumnX, dateColumnX, facultyColumnX].forEach((colX) => {
+        doc
+          .moveTo(colX, currentY)
+          .lineTo(colX, currentY + rowHeight)
+          .lineWidth(0.6)
+          .strokeColor(borderColor)
+          .stroke();
+      });
 
-      // Column lines
-      doc
-        .moveTo(dateColumnX, currentY)
-        .lineTo(
-          dateColumnX,
-          currentY + rowHeight
-        )
-        .stroke();
-
-      doc
-        .moveTo(
-          facultyColumnX,
-          currentY
-        )
-        .lineTo(
-          facultyColumnX,
-          currentY + rowHeight
-        )
-        .stroke();
+      fitText(
+        String(idx + 1).padStart(2, "0"),
+        slColumnX + 2,
+        currentY + 7.5,
+        slColumnWidth - 4,
+        {
+          font: "Helvetica-Bold",
+          fontSize: 8.5,
+          minimumFontSize: 7,
+          align: "center",
+          color: mutedColor
+        }
+      );
 
       fitText(
         courseText,
-        courseColumnX + 6,
-        currentY + 8,
-        courseColumnWidth - 12,
+        courseColumnX + 8,
+        currentY + 7.5,
+        courseColumnWidth - 16,
         {
           font: "Helvetica",
           fontSize: 8.5,
           minimumFontSize: 6.5,
-          align: "center"
+          align: "left"
         }
       );
 
       fitText(
         missedDate,
-        dateColumnX + 5,
-        currentY + 8,
-        dateColumnWidth - 10,
+        dateColumnX + 4,
+        currentY + 7.5,
+        dateColumnWidth - 8,
         {
           font: "Helvetica",
           fontSize: 8.5,
@@ -1452,7 +1703,7 @@ export const downloadAdmitCard = async (req, res) => {
       fitText(
         facultyText,
         facultyColumnX + 6,
-        currentY + 8,
+        currentY + 7.5,
         facultyColumnWidth - 12,
         {
           font: "Helvetica",
@@ -1473,18 +1724,16 @@ export const downloadAdmitCard = async (req, res) => {
           tableWidth,
           rowHeight
         )
-        .lineWidth(0.7)
-        .strokeColor(borderColor)
-        .stroke();
+        .fillAndStroke("#FFFFFF", borderColor);
 
       doc
         .font("Helvetica")
         .fontSize(8.5)
-        .fillColor(primaryColor)
+        .fillColor(mutedColor)
         .text(
           "No missed course information found",
           tableX,
-          currentY + 8,
+          currentY + 7.5,
           {
             width: tableWidth,
             align: "center",
@@ -1507,6 +1756,32 @@ export const downloadAdmitCard = async (req, res) => {
       currentY
     );
 
+    const detailsCardHeight = 56;
+
+    doc
+      .rect(
+        leftMargin,
+        currentY,
+        contentWidth,
+        detailsCardHeight
+      )
+      .fillAndStroke(lightBackground, borderColor);
+
+    doc
+      .moveTo(leftMargin + contentWidth * 0.5, currentY + 8)
+      .lineTo(
+        leftMargin + contentWidth * 0.5,
+        currentY + detailsCardHeight - 8
+      )
+      .lineWidth(0.6)
+      .strokeColor(borderColor)
+      .stroke();
+
+    const authorityDesignation = safeText(
+      application.approvedByAuthority?.designation ||
+        "Controller of Examinations"
+    );
+
     drawInfoLine(
       "Special Exam Date",
       examSchedule?.specialExamStartDate
@@ -1514,13 +1789,13 @@ export const downloadAdmitCard = async (req, res) => {
             examSchedule.specialExamStartDate
           )
         : "To be announced",
-      leftMargin,
-      currentY,
-      116,
-      contentWidth
+      leftMargin + 14,
+      currentY + 13,
+      106,
+      contentWidth * 0.45,
+      navyColor,
+      "Helvetica-Bold"
     );
-
-    currentY += 14;
 
     drawInfoLine(
       "Application Deadline",
@@ -1529,163 +1804,158 @@ export const downloadAdmitCard = async (req, res) => {
             examSchedule.applicationDeadlineDate
           )
         : "N/A",
-      leftMargin,
-      currentY,
-      116,
-      contentWidth
+      leftMargin + 14,
+      currentY + 33,
+      106,
+      contentWidth * 0.45
     );
 
-    currentY += 20;
+    drawInfoLine(
+      "Approved By",
+      approvingAuthorityName,
+      leftMargin + contentWidth * 0.52,
+      currentY + 13,
+      82,
+      contentWidth * 0.45,
+      greenColor,
+      "Helvetica-Bold"
+    );
 
-// ==========================================
-// APPROVAL AND SIGNATURE AREA
-// ==========================================
+    drawInfoLine(
+      "Authority",
+      authorityDesignation,
+      leftMargin + contentWidth * 0.52,
+      currentY + 33,
+      82,
+      contentWidth * 0.45
+    );
 
-const approvalBlockWidth = 230;
+    currentY += detailsCardHeight + 16;
 
-const approvalBlockX =
-  pageWidth -
-  rightMargin -
-  approvalBlockWidth -
-  5;
-
-// Approved by label
-doc
-  .font("Helvetica")
-  .fontSize(8.5)
-  .fillColor(primaryColor)
-  .text(
-    "Approved by:",
-    approvalBlockX,
-    currentY,
-    {
-      width: approvalBlockWidth,
-      align: "center",
-      lineBreak: false
-    }
-  );
-
-currentY += 10;
-
-// Signature-style authority name
-doc
-  .font(signatureFontPath)
-  .fontSize(30)
-  .fillColor("#008C2E")
-  .text(
-    approvingAuthorityName,
-    approvalBlockX,
-    currentY,
-    {
-      width: approvalBlockWidth,
-      height: 50,
-      align: "center",
-      lineBreak: false
-    }
-  );
-
-// Signature name এবং line-এর gap
-currentY += 37;
-
-// Signature line
-doc
-  .moveTo(
-    approvalBlockX + 25,
-    currentY
-  )
-  .lineTo(
-    approvalBlockX +
-      approvalBlockWidth -
-      25,
-    currentY
-  )
-  .lineWidth(0.6)
-  .strokeColor("#555555")
-  .stroke();
-
-currentY += 5;
-
-// Signature label
-doc
-  .font("Helvetica")
-  .fontSize(7)
-  .fillColor(primaryColor)
-  .text(
-    "Authorized Signature",
-    approvalBlockX,
-    currentY,
-    {
-      width: approvalBlockWidth,
-      align: "center",
-      lineBreak: false
-    }
-  );
     // ==========================================
-    // SIGNATURE-STYLE AUTHORITY NAME
+    // 4. IMPORTANT INSTRUCTIONS
     // ==========================================
+
+    const instructionsHeight = 82;
 
     doc
-      .font("SignatureFont")
-      .fontSize(27)
-      .fillColor(greenColor)
-      .text(
-        approvingAuthorityName,
-        approvalBlockX,
+      .rect(
+        leftMargin,
         currentY,
+        contentWidth,
+        instructionsHeight
+      )
+      .fillAndStroke("#FFFFFF", borderColor);
+
+    doc
+      .rect(leftMargin, currentY, 3, instructionsHeight)
+      .fillColor(greenColor)
+      .fill();
+
+    doc
+      .font("Helvetica-Bold")
+      .fontSize(8.5)
+      .fillColor(navyColor)
+      .text(
+        "IMPORTANT INSTRUCTIONS FOR EXAMINEES",
+        leftMargin + 14,
+        currentY + 9,
         {
-          width: approvalBlockWidth,
-          height: 45,
-          align: "center",
+          width: contentWidth - 28,
           lineBreak: false
         }
       );
 
-    // Signature থেকে line-এর distance
-    currentY += 33;
+    const instructionsList = [
+      "1. Bring a printed copy of this Admit Card and your valid University Student ID card to the examination hall.",
+      "2. Report to the designated examination hall at least 15 minutes before the scheduled examination start time.",
+      "3. Mobile phones, smartwatches, programmable calculators, and unauthorized materials are strictly prohibited.",
+      "4. Contact the respective Department or Exam Controller Office prior to the exam for any discrepancy."
+    ];
 
-    // Signature line
+    let instrY = currentY + 25;
+    instructionsList.forEach((line) => {
+      fitText(
+        line,
+        leftMargin + 14,
+        instrY,
+        contentWidth - 26,
+        {
+          font: "Helvetica",
+          fontSize: 7.7,
+          minimumFontSize: 6.5,
+          color: "#334155"
+        }
+      );
+      instrY += 13;
+    });
+
+    currentY += instructionsHeight + 18;
+
+    // ==========================================
+    // APPROVAL AND SINGLE SIGNATURE AREA
+    // ==========================================
+
+    const footerY = pageHeight - 40;
+    const signatureStartY = Math.max(currentY, footerY - 102);
+
+    // Bottom-left electronic verification note
+    const verifyBoxWidth = 228;
+    const verifyBoxHeight = 52;
+    const verifyBoxY = signatureStartY + 18;
+
     doc
-      .moveTo(
-        approvalBlockX + 30,
-        currentY
+      .rect(
+        leftMargin,
+        verifyBoxY,
+        verifyBoxWidth,
+        verifyBoxHeight
       )
-      .lineTo(
-        approvalBlockX +
-          approvalBlockWidth -
-          30,
-        currentY
-      )
-      .lineWidth(0.6)
-      .strokeColor(borderColor)
-      .stroke();
+      .fillAndStroke(lightBackground, borderColor);
 
-    currentY += 5;
+    doc
+      .font("Helvetica-Bold")
+      .fontSize(7.8)
+      .fillColor(greenColor)
+      .text(
+        "ELECTRONICALLY VERIFIED ADMIT CARD",
+        leftMargin + 10,
+        verifyBoxY + 9,
+        {
+          width: verifyBoxWidth - 20,
+          lineBreak: false
+        }
+      );
+
+    doc
+      .font("Helvetica")
+      .fontSize(7.2)
+      .fillColor(mutedColor)
+      .text(
+        `Ref: ${admitRefCode}  |  Issued: ${issuedDateText}`,
+        leftMargin + 10,
+        verifyBoxY + 23,
+        {
+          width: verifyBoxWidth - 20,
+          lineBreak: false
+        }
+      );
 
     doc
       .font("Helvetica")
       .fontSize(7)
-      .fillColor(primaryColor)
+      .fillColor(mutedColor)
       .text(
-        "Authorized Signature",
-        approvalBlockX,
-        currentY,
+        "Authorized by Northern University Bangladesh",
+        leftMargin + 10,
+        verifyBoxY + 35,
         {
-          width: approvalBlockWidth,
-          align: "center",
+          width: verifyBoxWidth - 20,
           lineBreak: false
         }
       );
 
-    // ==========================================
-    // OPTIONAL APPROVED STAMP
-    // ==========================================
-
-    /*
-      approved-stamp.png valid হলে stamp দেখাবে।
-      Image invalid হলে PDF generation যেন বন্ধ না হয়,
-      তাই try/catch ব্যবহার করা হয়েছে।
-    */
-
+    // Optional Approved Stamp overlay on left side if file exists
     if (fs.existsSync(stampPath)) {
       try {
         doc
@@ -1693,10 +1963,10 @@ doc
           .opacity(0.85)
           .image(
             stampPath,
-            leftMargin + 45,
-            currentY - 52,
+            leftMargin + 145,
+            signatureStartY + 8,
             {
-              width: 80
+              width: 72
             }
           )
           .restore();
@@ -1708,12 +1978,103 @@ doc
       }
     }
 
+    // Bottom-right Single Signature Block
+    const approvalBlockWidth = 215;
+    const approvalBlockX =
+      pageWidth -
+      rightMargin -
+      approvalBlockWidth;
+
+    let sigY = signatureStartY;
+
+    doc
+      .font("Helvetica")
+      .fontSize(8)
+      .fillColor(mutedColor)
+      .text(
+        "Approved by:",
+        approvalBlockX,
+        sigY,
+        {
+          width: approvalBlockWidth,
+          align: "center",
+          lineBreak: false
+        }
+      );
+
+    sigY += 10;
+
+    // Single green signature-style authority name
+    doc
+      .font(hasSignatureFont ? "SignatureFont" : "Helvetica-Bold")
+      .fontSize(hasSignatureFont ? 28 : 16)
+      .fillColor(greenColor)
+      .text(
+        approvingAuthorityName,
+        approvalBlockX,
+        sigY,
+        {
+          width: approvalBlockWidth,
+          height: 44,
+          align: "center",
+          lineBreak: false
+        }
+      );
+
+    sigY += 35;
+
+    // Signature divider line
+    doc
+      .moveTo(
+        approvalBlockX + 20,
+        sigY
+      )
+      .lineTo(
+        approvalBlockX +
+          approvalBlockWidth -
+          20,
+        sigY
+      )
+      .lineWidth(0.8)
+      .strokeColor(navyColor)
+      .stroke();
+
+    sigY += 5;
+
+    doc
+      .font("Helvetica-Bold")
+      .fontSize(8)
+      .fillColor(navyColor)
+      .text(
+        "Authorized Signature",
+        approvalBlockX,
+        sigY,
+        {
+          width: approvalBlockWidth,
+          align: "center",
+          lineBreak: false
+        }
+      );
+
+    sigY += 10;
+
+    fitText(
+      authorityDesignation,
+      approvalBlockX + 10,
+      sigY,
+      approvalBlockWidth - 20,
+      {
+        font: "Helvetica",
+        fontSize: 7.2,
+        minimumFontSize: 6,
+        align: "center",
+        color: mutedColor
+      }
+    );
+
     // ==========================================
     // FOOTER
     // ==========================================
-
-    const footerY =
-      pageHeight - 38;
 
     doc
       .moveTo(
@@ -1724,16 +2085,16 @@ doc
         pageWidth - rightMargin,
         footerY - 7
       )
-      .lineWidth(0.4)
-      .strokeColor("#AAAAAA")
+      .lineWidth(0.5)
+      .strokeColor(borderColor)
       .stroke();
 
     doc
       .font("Helvetica")
-      .fontSize(6.8)
-      .fillColor("#555555")
+      .fontSize(7)
+      .fillColor(mutedColor)
       .text(
-        "This is a system-generated special examination admit card. Print this document on A4 paper.",
+        "Northern University Bangladesh — Special Exam Management System  |  System-generated admit card (Print on A4 paper).",
         leftMargin,
         footerY,
         {
@@ -1897,6 +2258,25 @@ export const grantSpecialPermissionFromEmail = async (req, res) => {
     application.specialPermissionGrantedAt = new Date();
     await application.save();
 
+    // Now that permission is granted, notify assigned faculty so they can review courses
+    try {
+      await notifyPendingApplicationUsers(application._id);
+    } catch (err) {
+      console.error("notifyPendingApplicationUsers after email grant error:", err.message);
+    }
+
+    // Notify student that their 5+ physical permission request has been granted
+    try {
+      const studentUser = await User.findById(application.user);
+      await notifyStudentSpecialPermissionGranted({
+        application,
+        studentUser,
+        granterUser: { name: "Department Head / Coordinator", designation: "Department Authority" }
+      });
+    } catch (err) {
+      console.error("notifyStudentSpecialPermissionGranted error:", err.message);
+    }
+
     return res.status(200).send(`
       <!DOCTYPE html>
       <html>
@@ -1928,10 +2308,10 @@ export const grantSpecialPermissionFromEmail = async (req, res) => {
             <div class="info-row"><strong>Student ID:</strong> <span>${application.studentId}</span></div>
             <div class="info-row"><strong>Student Name:</strong> <span>${application.name}</span></div>
             <div class="info-row"><strong>Department:</strong> <span>${application.department}</span></div>
-            <div class="info-row"><strong>Sorting:</strong> <span style="color:#16a34a;font-weight:600;">Added to Authority Pending List</span></div>
+            <div class="info-row"><strong>Sorting:</strong> <span style="color:#16a34a;font-weight:600;">Visible to Faculty & ACAD</span></div>
           </div>
           <p style="font-size: 13.5px; color: #64748b;">
-            This application is now sorted in your Authority Pending List. You can now open your dashboard to give final approval or review the application.
+            This application is now visible to course faculties and listed in Pending lists for recommendation and Controller approval.
           </p>
           <a href="${pendingDashboardUrl}" class="btn">View in Authority Pending List</a>
         </div>
@@ -1950,14 +2330,15 @@ export const grantSpecialPermissionAuth = async (req, res) => {
   try {
     const { id } = req.params;
 
-    if (req.user?.role?.toLowerCase() !== "authority") {
+    const loggedUser = req.user || (await User.findById(req.user.id));
+    if (!loggedUser || loggedUser.role?.toLowerCase() !== "authority") {
       return res.status(403).json({
         success: false,
         message: "Only authority can grant special permission"
       });
     }
 
-    const application = await StudentApplication.findById(id);
+    const application = await StudentApplication.findById(id).populate("user");
 
     if (!application) {
       return res.status(404).json({
@@ -1968,16 +2349,105 @@ export const grantSpecialPermissionAuth = async (req, res) => {
 
     application.specialPermissionGranted = true;
     application.specialPermissionGrantedAt = new Date();
-    application.specialPermissionGrantedBy = req.user.id;
+    application.specialPermissionGrantedBy = loggedUser._id;
     await application.save();
+
+    dispatchBackground("grant-permission-notifications", async () => {
+      await Promise.allSettled([
+        notifyPendingApplicationUsers(application._id),
+        notifyStudentSpecialPermissionGranted({
+          application,
+          studentUser: application.user,
+          granterUser: loggedUser,
+        }),
+      ]);
+    });
 
     return res.status(200).json({
       success: true,
-      message: "Special exam permission granted successfully. Application is now visible in Pending list.",
+      message: "Special exam permission granted successfully. Application is now visible in Pending lists for faculty and ACAD.",
       application
     });
   } catch (error) {
     console.error("grantSpecialPermissionAuth error:", error);
+    return res.status(500).json({
+      success: false,
+      error: error.message
+    });
+  }
+};
+
+// Grant special permission from Student List (by Student doc ID or studentId)
+export const grantStudentSpecialPermission = async (req, res) => {
+  try {
+    const { studentDocId } = req.params;
+
+    const loggedUser = req.user || (await User.findById(req.user.id));
+    if (!loggedUser || loggedUser.role?.toLowerCase() !== "authority") {
+      return res.status(403).json({
+        success: false,
+        message: "Only authority can grant special exam permission"
+      });
+    }
+
+    // Find student
+    let student = await Student.findById(studentDocId).populate("user");
+    if (!student) {
+      student = await Student.findOne({ studentId: studentDocId }).populate("user");
+    }
+
+    if (!student || !student.user) {
+      return res.status(404).json({
+        success: false,
+        message: "Student not found"
+      });
+    }
+
+    const count = Number(student.specialExamCount) || 0;
+    if (count < 5) {
+      return res.status(400).json({
+        success: false,
+        message: `Student has attended ${count} special exams. Special physical permission is only required when attempts exceed 5.`
+      });
+    }
+
+    // Look for application requiring permission
+    const application = await StudentApplication.findOne({
+      user: student.user._id,
+      requiresSpecialPermission: true,
+      specialPermissionGranted: false,
+    }).sort({ createdAt: -1 });
+
+    if (application) {
+      application.specialPermissionGranted = true;
+      application.specialPermissionGrantedAt = new Date();
+      application.specialPermissionGrantedBy = loggedUser._id;
+      await application.save();
+
+      dispatchBackground("grant-student-permission-notifications", async () => {
+        await Promise.allSettled([
+          notifyPendingApplicationUsers(application._id),
+          notifyStudentSpecialPermissionGranted({
+            application,
+            studentUser: student.user,
+            granterUser: loggedUser,
+          }),
+        ]);
+      });
+
+      return res.status(200).json({
+        success: true,
+        message: `Special exam permission successfully granted for student ${student.studentId} (${student.user.name})! Their application is now active and visible to course faculties.`,
+        application
+      });
+    } else {
+      return res.status(200).json({
+        success: true,
+        message: `Permission recorded for student ${student.studentId} (${student.user.name}). When they submit their application, it will be authorized.`
+      });
+    }
+  } catch (error) {
+    console.error("grantStudentSpecialPermission error:", error);
     return res.status(500).json({
       success: false,
       error: error.message

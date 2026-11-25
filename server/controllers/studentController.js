@@ -18,12 +18,19 @@ const upload = multer({ storage })
 
 const addStudent = async (req, res) => {
   try {
-    const { name, email, studentId, gender, role, department, password, phone } = req.body
+    const { name, email, studentId, gender, role, department, password, phone, designation } = req.body
 
     if (!name || !email || !studentId || !gender || !role || !department || !password || !phone) {
       return res.status(400).json({
         success: false,
         error: "All fields are required"
+      })
+    }
+
+    if (role === "authority" && !designation) {
+      return res.status(400).json({
+        success: false,
+        error: "Authority designation is required"
       })
     }
 
@@ -44,6 +51,7 @@ const addStudent = async (req, res) => {
       email,
       password: hashPassword,
       role,
+      designation: role === "authority" ? designation : null,
       department,
       profileImage: req.file ? req.file.filename : "",
       userID: studentId

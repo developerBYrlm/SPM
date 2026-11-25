@@ -163,7 +163,7 @@
 }
 
 .password-wrapper input {
-  padding-right: 46px;
+  padding-right: 46px !important;
 }
 
 .password-wrapper i {
@@ -334,8 +334,17 @@
   text-align: center;
 }
 
+/* Exam Date & Mail Notice Vertical Positioning */
+.exam-date-dashboard {
+  margin-top: clamp(32px, 6vh, 72px);
+}
+
 /* Responsive Form Layout */
 @media (max-width: 768px) {
+  .exam-date-dashboard {
+    margin-top: 16px;
+  }
+
   .user-dashboard {
     padding: 28px 20px;
     border-radius: 18px;

@@ -1,9 +1,16 @@
-import "dotenv/config";
-
+import dotenv from "dotenv";
 import express from "express";
 import cors from "cors";
 import path from "path";
 import dns from "dns";
+import { fileURLToPath } from "url";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+// Ensure .env is always loaded from server/.env regardless of CWD
+dotenv.config({ path: path.join(__dirname, ".env") });
+dotenv.config();
 
 // Global Connection
 if (dns.setDefaultResultOrder) {
@@ -33,10 +40,10 @@ app.use(cors());
 app.use(express.json());
 
 // Static folders
-app.use("/imageUploads/uploads", express.static(path.join("imageUploads/uploads")));
-app.use("/uploads/studentApplications", express.static(path.join("uploads/studentApplications")));
-app.use("/uploads", express.static("uploads"));
-app.use("/uploads/routines", express.static("uploads/routines"));
+app.use("/imageUploads/uploads", express.static(path.join(__dirname, "imageUploads/uploads")));
+app.use("/uploads/studentApplications", express.static(path.join(__dirname, "uploads/studentApplications")));
+app.use("/uploads", express.static(path.join(__dirname, "uploads")));
+app.use("/uploads/routines", express.static(path.join(__dirname, "uploads/routines")));
 
 // Connect to MongoDB
 connectToDatabase().then(() => {
