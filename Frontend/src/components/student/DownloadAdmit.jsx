@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import "./AdmitCard.css";
+import API_BASE_URL from "../../config/api";
 
 const DownloadAdmit = () => {
   const [approved, setApproved] = useState(false);
@@ -12,7 +13,7 @@ const DownloadAdmit = () => {
     const getApplication = async () => {
       try {
         const res = await axios.get(
-          "http://localhost:8000/api/student-application/my-application",
+          `${API_BASE_URL}/api/student-application/my-application`,
           { headers: { Authorization: `Bearer ${token}` } }
         );
 
@@ -33,7 +34,7 @@ const DownloadAdmit = () => {
   const downloadAdmit = async () => {
     try {
       const response = await axios.get(
-        "http://localhost:8000/api/student-application/download-admit-card",
+        `${API_BASE_URL}/api/student-application/download-admit-card`,
         {
           responseType: "blob",
           headers: { Authorization: `Bearer ${token}` },

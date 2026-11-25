@@ -2,6 +2,7 @@ import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "../../context/ToastContext";
 import './studentButtons.css'
+import API_BASE_URL from "../../config/api";
 
 const StudentButtons = ({ id, specialExamCount = 0, studentId = "", studentName = "", onRefresh }) => {
   const navigate = useNavigate();
@@ -15,7 +16,7 @@ const StudentButtons = ({ id, specialExamCount = 0, studentId = "", studentName 
     if (confirmGrant) {
       try {
         const response = await axios.put(
-          `http://localhost:8000/api/student-application/grant-student-permission/${id}`,
+          `${API_BASE_URL}/api/student-application/grant-student-permission/${id}`,
           {},
           {
             headers: {
@@ -41,7 +42,7 @@ const StudentButtons = ({ id, specialExamCount = 0, studentId = "", studentName 
     if (confirmRemove) {
       try {
         const response = await axios.delete(
-          `http://localhost:8000/api/students/remove/${id}`,
+          `${API_BASE_URL}/api/students/remove/${id}`,
           {
             headers: {
               Authorization: `Bearer ${localStorage.getItem("token")}`,

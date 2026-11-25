@@ -5,6 +5,7 @@ import StudentButtonForFaculty from "./StudentButtonForFaculty";
 import Avatar from "../common/Avatar";
 import "../Dashboard/list.css";
 import "../Dashboard/ViewActionButton/ViewActionButton.css";
+import API_BASE_URL from "../../config/api";
 
 const FacultyList = () => {
   const [students, setStudents] = useState([]);
@@ -16,7 +17,7 @@ const FacultyList = () => {
   const fetchFacultyProfile = async () => {
     try {
       const res = await axios.get(
-        "http://localhost:8000/api/auth/me",
+        `${API_BASE_URL}/api/auth/me`,
         { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } }
       );
 
@@ -62,7 +63,7 @@ const FacultyList = () => {
 
       try {
         const res = await axios.get(
-          "http://localhost:8000/api/students",
+          `${API_BASE_URL}/api/students`,
           { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } }
         );
 
@@ -75,7 +76,7 @@ const FacultyList = () => {
               name: student.user?.name || "N/A",
               department: student.user?.department,
               profileImage: student.user?.profileImage
-                ? `http://localhost:8000/imageUploads/uploads/${student.user.profileImage}`
+                ? `${API_BASE_URL}/imageUploads/uploads/${student.user.profileImage}`
                 : "",
             }))
           );

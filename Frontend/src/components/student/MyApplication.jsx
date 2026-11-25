@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { useToast } from "../../context/ToastContext";
 import AttachmentViewer from "../common/AttachmentViewer";
 import "../Dashboard/ViewActionButton/ViewActionButton.css";
+import API_BASE_URL from "../../config/api";
 
 const MyApplication = () => {
   const toast = useToast();
@@ -18,7 +19,7 @@ const MyApplication = () => {
         if (!token) return;
 
         const res = await axios.get(
-          "http://localhost:8000/api/student-application/my-application",
+          `${API_BASE_URL}/api/student-application/my-application`,
           {
             headers: {
               Authorization: `Bearer ${token}`

@@ -5,6 +5,7 @@ import DataTable from "react-data-table-component";
 import StudentButtons from "./ActionButtons/StudentActionButtons"; // default import
 import Avatar from "../common/Avatar";
 import "../Dashboard/list.css";
+import API_BASE_URL from "../../config/api";
 
 const StudentList = () => {
   const [students, setStudents] = useState([]);
@@ -24,7 +25,7 @@ const StudentList = () => {
   const fetchStudents = async () => {
     setLoading(true);
     try {
-      const res = await axios.get("http://localhost:8000/api/students", {
+      const res = await axios.get(`${API_BASE_URL}/api/students`, {
         headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
       });
 
@@ -36,7 +37,7 @@ const StudentList = () => {
           studentId: s.user?.userID || "N/A",
           name: s.user?.name || "N/A",
           department: s.user?.department,
-          profileImage: s.user?.profileImage ? `http://localhost:8000/imageUploads/uploads/${s.user.profileImage}` : "",
+          profileImage: s.user?.profileImage ? `${API_BASE_URL}/imageUploads/uploads/${s.user.profileImage}` : "",
         })));
       }
     } catch (err) {

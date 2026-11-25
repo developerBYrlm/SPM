@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import '../Dashboard/authoritySummary.css';
+import API_BASE_URL from "../../config/api";
 
 const StudentApplication = () => {
   const sId = localStorage.getItem("studentId");
@@ -14,7 +15,7 @@ const StudentApplication = () => {
         const token = localStorage.getItem("token");
         if (!token) return;
 
-        const res = await axios.get("http://localhost:8000/api/exam-schedule", {
+        const res = await axios.get(`${API_BASE_URL}/api/exam-schedule`, {
           headers: { Authorization: `Bearer ${token}` }
         });
 

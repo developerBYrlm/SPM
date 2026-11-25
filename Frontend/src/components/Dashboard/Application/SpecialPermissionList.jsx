@@ -6,6 +6,7 @@ import { useToast } from "../../../context/ToastContext";
 import "../list.css";
 import "../studentButtons.css";
 import "../ViewActionButton/ViewActionButton.css";
+import API_BASE_URL from "../../../config/api";
 
 const SpecialPermissionList = () => {
   const [applications, setApplications] = useState([]);
@@ -23,10 +24,10 @@ const SpecialPermissionList = () => {
     const loadData = async () => {
       try {
         const [profileRes, appsRes] = await Promise.all([
-          axios.get("http://localhost:8000/api/auth/me", {
+          axios.get(`${API_BASE_URL}/api/auth/me`, {
             headers: { Authorization: `Bearer ${token}` },
           }),
-          axios.get("http://localhost:8000/api/student-application", {
+          axios.get(`${API_BASE_URL}/api/student-application`, {
             headers: { Authorization: `Bearer ${token}` },
           }),
         ]);
@@ -60,7 +61,7 @@ const SpecialPermissionList = () => {
     try {
       setActionId(row._id);
       const res = await axios.put(
-        `http://localhost:8000/api/student-application/grant-permission/${row._id}`,
+        `${API_BASE_URL}/api/student-application/grant-permission/${row._id}`,
         {},
         { headers: { Authorization: `Bearer ${token}` } }
       );

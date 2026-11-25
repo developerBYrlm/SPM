@@ -1,6 +1,7 @@
 import React from "react";
+import API_BASE_URL from "../../config/api";
 
-const AttachmentViewer = ({ attachment, baseUrl = "http://localhost:8000" }) => {
+const AttachmentViewer = ({ attachment, baseUrl = `${API_BASE_URL}` }) => {
   if (!attachment) return null;
 
   const cleanPath = attachment.replace(/^\/+/, "");

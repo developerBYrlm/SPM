@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { useToast } from "../../context/ToastContext";
 import "../Dashboard/add.css";
+import API_BASE_URL from "../../config/api";
 
 const ITAdd = () => {
   const navigate = useNavigate();
@@ -56,7 +57,7 @@ const ITAdd = () => {
       setSubmitting(true);
 
       const response = await axios.post(
-        "http://localhost:8000/api/students/add",
+        `${API_BASE_URL}/api/students/add`,
         formDataObj,
         {
           headers: {

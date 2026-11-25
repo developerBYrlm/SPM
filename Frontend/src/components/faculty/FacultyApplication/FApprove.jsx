@@ -4,6 +4,7 @@ import DataTable from "react-data-table-component";
 import StudentApplicationsButtonsForFaculty from "../StudentApplicationButtonsForFaculty";
 import "../../Dashboard/list.css";
 import "../../Dashboard/ViewActionButton/ViewActionButton.css";
+import API_BASE_URL from "../../../config/api";
 
 const FApprove = () => {
   const [applications, setApplications] = useState([]);
@@ -15,7 +16,7 @@ const FApprove = () => {
   const fetchFacultyProfile = async () => {
     try {
       const res = await axios.get(
-        "http://localhost:8000/api/auth/me",
+        `${API_BASE_URL}/api/auth/me`,
         { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } }
       );
 
@@ -31,7 +32,7 @@ const FApprove = () => {
 
     try {
       const res = await axios.get(
-        "http://localhost:8000/api/student-application",
+        `${API_BASE_URL}/api/student-application`,
         { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } }
       );
 

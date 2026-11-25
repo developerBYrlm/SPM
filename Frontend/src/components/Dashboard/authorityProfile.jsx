@@ -5,6 +5,7 @@ import { useToast } from '../../context/ToastContext'
 import Avatar from '../common/Avatar'
 import './ViewActionButton/ViewActionButton.css'
 import "./routine.css"
+import API_BASE_URL from "../../config/api";
 
 
 const AuthorityProfile = () => {
@@ -23,7 +24,7 @@ const AuthorityProfile = () => {
 
       try {
         const response = await axios.get(
-          `http://localhost:8000/api/authority/authority-view/${id}`,
+          `${API_BASE_URL}/api/authority/authority-view/${id}`,
           {
             headers: {
               Authorization: `Bearer ${localStorage.getItem("token")}`,
@@ -69,7 +70,7 @@ const AuthorityProfile = () => {
           <Avatar
             src={
               student.user?.profileImage
-                ? `http://localhost:8000/imageUploads/uploads/${student.user.profileImage}`
+                ? `${API_BASE_URL}/imageUploads/uploads/${student.user.profileImage}`
                 : ""
             }
             alt={student.user?.name || "Authority"}

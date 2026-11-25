@@ -5,6 +5,7 @@ import DataTable from "react-data-table-component";
 import StudentButtonForACAD from "./StudentButtonForACAD";
 import Avatar from "../common/Avatar";
 import "../Dashboard/list.css"
+import API_BASE_URL from "../../config/api";
 
 const List = () => {
   const [students, setStudents] = useState([]);
@@ -15,7 +16,7 @@ const List = () => {
   useEffect(() => {
     const fetchAcadProfile = async () => {
       try {
-        const res = await axios.get("http://localhost:8000/api/auth/me", {
+        const res = await axios.get(`${API_BASE_URL}/api/auth/me`, {
           headers: {
             Authorization: `Bearer ${localStorage.getItem("token")}`,
           },
@@ -32,7 +33,7 @@ const List = () => {
     const fetchStudents = async () => {
       setLoading(true);
       try {
-        const res = await axios.get("http://localhost:8000/api/students", {
+        const res = await axios.get(`${API_BASE_URL}/api/students`, {
           headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
         });
 
@@ -44,7 +45,7 @@ const List = () => {
             studentId: s.user?.userID || "N/A",
             name: s.user?.name || "N/A",
             department: s.user?.department || "N/A",
-            profileImage: s.user?.profileImage ? `http://localhost:8000/imageUploads/uploads/${s.user.profileImage}` : "",
+            profileImage: s.user?.profileImage ? `${API_BASE_URL}/imageUploads/uploads/${s.user.profileImage}` : "",
           })));
         }
       } catch (err) {

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link } from 'react-router-dom'
 
 import '../Dashboard/authoritySummary.css'
+import API_BASE_URL from "../../config/api";
 
 
 const ACADStudentView = () => {
@@ -14,7 +15,7 @@ const ACADStudentView = () => {
   useEffect(() => {
     const fetchACADProfile = async () => {
       try {
-        const res = await fetch("http://localhost:8000/api/auth/me", {
+        const res = await fetch(`${API_BASE_URL}/api/auth/me`, {
           headers: {
             Authorization: `Bearer ${token}`,
           },
@@ -33,7 +34,7 @@ const ACADStudentView = () => {
     const fetchApplications = async () => {
       try {
         const res = await fetch(
-          "http://localhost:8000/api/student-application",
+          `${API_BASE_URL}/api/student-application`,
           {
             headers: {
               Authorization: `Bearer ${token}`,

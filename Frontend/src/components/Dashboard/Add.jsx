@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { useToast } from "../../context/ToastContext";
 import "./add.css";
+import API_BASE_URL from "../../config/api";
 
 const Add = () => {
   const navigate = useNavigate();
@@ -40,7 +41,7 @@ const Add = () => {
 
     try {
       const res = await axios.post(
-        "http://localhost:8000/api/students/add",
+        `${API_BASE_URL}/api/students/add`,
         formDataObj,
         { headers: { Authorization: `Bearer ${token}` } }
       );

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import '../Dashboard/routine.css';
+import API_BASE_URL from "../../config/api";
 
 const RoutineSh = () => {
     const [latestRoutine, setLatestRoutine] = useState(null);
@@ -9,7 +10,7 @@ const RoutineSh = () => {
     useEffect(() => {
         const fetchRoutine = async () => {
             try {
-                const res = await axios.get("http://localhost:8000/api/routine/latest");
+                const res = await axios.get(`${API_BASE_URL}/api/routine/latest`);
                 if (res.data.success) {
                     setLatestRoutine(res.data.routine);
                 }
@@ -76,7 +77,7 @@ const RoutineSh = () => {
 
                         <div className="pdf-viewer-frame">
                             <iframe
-                                src={`http://localhost:8000/uploads/routines/${latestRoutine.filename}`}
+                                src={`${API_BASE_URL}/uploads/routines/${latestRoutine.filename}`}
                                 width="100%"
                                 height="600px"
                                 title="Exam Routine"

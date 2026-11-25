@@ -4,6 +4,7 @@ import axios from "axios";
 import { useToast } from "../context/ToastContext";
 import "./website.css";
 import "./pageAnimation.css";
+import SERVER_API_URL from "../config/api";
 
 const ForgotPassword = () => {
   const navigate = useNavigate();
@@ -27,7 +28,7 @@ const ForgotPassword = () => {
 
   const [showPassword, setShowPassword] = useState(false);
 
-  const API_BASE_URL = "http://localhost:8000/api/auth";
+  const API_BASE_URL = `${SERVER_API_URL}/api/auth`;
 
   useEffect(() => {
     if (step !== 2) return;

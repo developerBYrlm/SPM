@@ -4,6 +4,7 @@ import axios from "axios";
 import DataTable from "react-data-table-component";
 import Avatar from "../common/Avatar";
 import "../Dashboard/list.css";
+import API_BASE_URL from "../../config/api";
 
 const StudentFacultyView = () => {
   const [students, setStudents] = useState([]);
@@ -14,7 +15,7 @@ const StudentFacultyView = () => {
 
   const fetchAuthorityProfile = async () => {
     try {
-      const res = await axios.get("http://localhost:8000/api/auth/me", {
+      const res = await axios.get(`${API_BASE_URL}/api/auth/me`, {
         headers: {
           Authorization: `Bearer ${localStorage.getItem("token")}`,
         },
@@ -60,7 +61,7 @@ const StudentFacultyView = () => {
     const fetchStudents = async () => {
       setLoading(true);
       try {
-        const res = await axios.get("http://localhost:8000/api/faculty", {
+        const res = await axios.get(`${API_BASE_URL}/api/faculty`, {
           headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
         });
 
@@ -73,7 +74,7 @@ const StudentFacultyView = () => {
             name: s.user?.name || "N/A",
             email: s.user?.email || "N/A",
             department: s.user?.department,
-            profileImage: s.user?.profileImage ? `http://localhost:8000/imageUploads/uploads/${s.user.profileImage}` : "",
+            profileImage: s.user?.profileImage ? `${API_BASE_URL}/imageUploads/uploads/${s.user.profileImage}` : "",
           })));
         }
       } catch (err) {

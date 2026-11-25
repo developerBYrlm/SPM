@@ -6,6 +6,7 @@ import { useToast } from "../../context/ToastContext";
 import StudentApplicationButtons from "./StudentApplicationsButtons";
 import "./list.css";
 import "./studentButtons.css"
+import API_BASE_URL from "../../config/api";
 
 
 const ApplicationList = () => {
@@ -17,7 +18,7 @@ const ApplicationList = () => {
 
   const fetchAuthorityProfile = async () => {
     try {
-      const res = await axios.get("http://localhost:8000/api/auth/me", {
+      const res = await axios.get(`${API_BASE_URL}/api/auth/me`, {
         headers: {
           Authorization: `Bearer ${localStorage.getItem("token")}`,
         },
@@ -60,7 +61,7 @@ const ApplicationList = () => {
       if (secondConfirm) {
         setLoading(true);
         try {
-          const res = await axios.delete("http://localhost:8000/api/student-application/application-remove-all", {
+          const res = await axios.delete(`${API_BASE_URL}/api/student-application/application-remove-all`, {
             headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
           });
 
@@ -161,7 +162,7 @@ const ApplicationList = () => {
   const fetchApplications = async () => {
     setLoading(true);
     try {
-      const res = await axios.get("http://localhost:8000/api/student-application", {
+      const res = await axios.get(`${API_BASE_URL}/api/student-application`, {
         headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
       });
 

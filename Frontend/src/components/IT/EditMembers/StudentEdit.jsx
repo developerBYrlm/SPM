@@ -5,6 +5,7 @@ import { useToast } from '../../../context/ToastContext'
 import PasswordInput from '../../common/PasswordInput'
 import '../../Dashboard/add.css'
 import '../../Dashboard/ViewActionButton/ViewActionButton.css'
+import API_BASE_URL from "../../../config/api";
 
 const StudentEdit = () => {
   const navigate = useNavigate()
@@ -27,7 +28,7 @@ const StudentEdit = () => {
 
       try {
         const res = await axios.get(
-          `http://localhost:8000/api/students/view/${id}`,
+          `${API_BASE_URL}/api/students/view/${id}`,
           {
             headers: {
               Authorization: `Bearer ${localStorage.getItem("token")}`
@@ -94,7 +95,7 @@ const StudentEdit = () => {
 
     try {
       const res = await axios.post(
-        `http://localhost:8000/api/students/edit/${id}`,
+        `${API_BASE_URL}/api/students/edit/${id}`,
         formDataObj,
         {
           headers: {

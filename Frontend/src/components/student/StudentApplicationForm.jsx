@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
 import { useToast } from "../../context/ToastContext";
+import API_BASE_URL from "../../config/api";
 
 const ApplyMissedExam = () => {
   const navigate = useNavigate();
@@ -30,7 +31,7 @@ const ApplyMissedExam = () => {
         if (!token) return;
 
         const resUser = await axios.get(
-          "http://localhost:8000/api/auth/me",
+          `${API_BASE_URL}/api/auth/me`,
           { headers: { Authorization: `Bearer ${token}` } }
         );
 
@@ -45,7 +46,7 @@ const ApplyMissedExam = () => {
         }
 
         const resSchedule = await axios.get(
-          "http://localhost:8000/api/exam-schedule",
+          `${API_BASE_URL}/api/exam-schedule`,
           { headers: { Authorization: `Bearer ${token}` } }
         );
 
@@ -138,7 +139,7 @@ const ApplyMissedExam = () => {
 
     try {
       const res = await axios.post(
-        "http://localhost:8000/api/student-application/apply",
+        `${API_BASE_URL}/api/student-application/apply`,
         data,
         {
           headers: {

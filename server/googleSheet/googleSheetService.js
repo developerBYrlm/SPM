@@ -22,41 +22,93 @@ const TAB_NAME = process.env.GOOGLE_SHEET_TAB_NAME || "Sheet1";
 
 // Persistent in-memory singletons for lightning-fast updates
 let cachedSheetsClient = null;
+let hasLoggedMissingCredentials = false;
 const studentRowCache = new Map(); // studentId (lowercase, trimmed) -> rowNumber
 
-// Locate the service account json file in the googleSheet folder
-const getKeyFilePath = () => {
+// Resolve Google Service Account credentials from env vars (Render/production) or local JSON file
+const getGoogleAuthConfig = () => {
+  // 1. JSON string via environment variable (recommended for Render / cloud deployments)
+  const rawJson = process.env.GOOGLE_SERVICE_ACCOUNT_JSON;
+  if (rawJson && rawJson.trim()) {
+    try {
+      const credentials = JSON.parse(rawJson.trim());
+      if (credentials.private_key) {
+        credentials.private_key = credentials.private_key.replace(/\\n/g, "\n");
+      }
+      return { credentials };
+    } catch (parseErr) {
+      console.warn("[GoogleSheet] Invalid GOOGLE_SERVICE_ACCOUNT_JSON format:", parseErr.message);
+    }
+  }
+
+  // 2. Base64-encoded service account JSON via environment variable
+  const rawBase64 = process.env.GOOGLE_SERVICE_ACCOUNT_BASE64;
+  if (rawBase64 && rawBase64.trim()) {
+    try {
+      const decoded = Buffer.from(rawBase64.trim(), "base64").toString("utf8");
+      const credentials = JSON.parse(decoded);
+      if (credentials.private_key) {
+        credentials.private_key = credentials.private_key.replace(/\\n/g, "\n");
+      }
+      return { credentials };
+    } catch (parseErr) {
+      console.warn("[GoogleSheet] Invalid GOOGLE_SERVICE_ACCOUNT_BASE64 format:", parseErr.message);
+    }
+  }
+
+  // 3. Individual client_email + private_key env vars
+  if (process.env.GOOGLE_CLIENT_EMAIL && process.env.GOOGLE_PRIVATE_KEY) {
+    return {
+      credentials: {
+        client_email: process.env.GOOGLE_CLIENT_EMAIL.trim(),
+        private_key: process.env.GOOGLE_PRIVATE_KEY.replace(/\\n/g, "\n"),
+      },
+    };
+  }
+
+  // 4. Local service account JSON file in googleSheet directory
   const customPath = process.env.GOOGLE_SHEET_KEY_PATH;
   if (customPath && fs.existsSync(customPath)) {
-    return customPath;
+    return { keyFile: customPath };
   }
 
   const expectedFile = path.join(__dirname, "iconic-rampart-511715-i9-4f770a8cb81f.json");
   if (fs.existsSync(expectedFile)) {
-    return expectedFile;
+    return { keyFile: expectedFile };
   }
 
-  const files = fs.readdirSync(__dirname);
-  const jsonFile = files.find((f) => f.endsWith(".json"));
-  if (jsonFile) {
-    return path.join(__dirname, jsonFile);
+  if (fs.existsSync(__dirname)) {
+    const files = fs.readdirSync(__dirname);
+    const jsonFile = files.find((f) => f.endsWith(".json"));
+    if (jsonFile) {
+      return { keyFile: path.join(__dirname, jsonFile) };
+    }
   }
 
-  throw new Error(`Google Sheet service account JSON file not found in ${__dirname}`);
+  return null;
 };
 
 /**
- * Get authenticated Google Sheets client (reusable singleton with HTTP Keep-Alive)
+ * Get authenticated Google Sheets client (returns null cleanly if credentials are unavailable)
  */
 export const getSheetsClient = async () => {
   if (cachedSheetsClient) {
     return cachedSheetsClient;
   }
 
-  const keyPath = getKeyFilePath();
+  const authConfig = getGoogleAuthConfig();
+  if (!authConfig) {
+    if (!hasLoggedMissingCredentials) {
+      hasLoggedMissingCredentials = true;
+      console.log(
+        "[GoogleSheet] Optional Google Sheet sync disabled: no service account JSON file or GOOGLE_SERVICE_ACCOUNT_JSON environment variable configured."
+      );
+    }
+    return null;
+  }
 
   const auth = new google.auth.GoogleAuth({
-    keyFile: keyPath,
+    ...authConfig,
     scopes: ["https://www.googleapis.com/auth/spreadsheets"],
   });
 
@@ -186,6 +238,7 @@ export const syncNewApplicationToSheet = async (application) => {
     if (!application || !application.studentId) return;
 
     const sheets = await getSheetsClient();
+    if (!sheets) return;
     const studentId = String(application.studentId).trim();
 
     // Default authority status to "Pending" upon initial submission
@@ -246,6 +299,7 @@ export const syncAuthorityStatusToSheet = async (studentId, newAuthorityStatus) 
     if (!studentId) return;
 
     const sheets = await getSheetsClient();
+    if (!sheets) return;
     const cleanId = String(studentId).trim();
     const statusVal = newAuthorityStatus || "Pending";
 
@@ -293,6 +347,7 @@ export const syncUpdatedApplicationToSheet = async (application) => {
     if (!application || !application.studentId) return;
 
     const sheets = await getSheetsClient();
+    if (!sheets) return;
     const studentId = String(application.studentId).trim();
 
     // Detect row on Google Sheet by student ID
@@ -333,6 +388,7 @@ export const syncAllApplicationsToSheet = async (applications = []) => {
   try {
     if (!applications || !applications.length) return { success: true, count: 0 };
     const sheets = await getSheetsClient();
+    if (!sheets) return { success: false, skipped: true, count: 0 };
 
     // Populate row cache once from Column A
     await findRowNumberByStudentId(sheets, "warmup-probe", true);

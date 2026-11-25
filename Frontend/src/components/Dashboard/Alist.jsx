@@ -6,6 +6,7 @@ import AcadButtons from "./acadButtons";
 import Avatar from "../common/Avatar";
 import "./list.css";
 import './ViewActionButton/ViewActionButton.css'
+import API_BASE_URL from "../../config/api";
 
 
 // acad list
@@ -19,7 +20,7 @@ const AList = () => {
 
   const fetchAuthorityProfile = async () => {
     try {
-      const res = await axios.get("http://localhost:8000/api/auth/me", {
+      const res = await axios.get(`${API_BASE_URL}/api/auth/me`, {
         headers: {
           Authorization: `Bearer ${localStorage.getItem("token")}`,
         },
@@ -54,7 +55,7 @@ const AList = () => {
   const fetchStudents = async () => {
     setLoading(true);
     try {
-      const res = await axios.get("http://localhost:8000/api/acad", {
+      const res = await axios.get(`${API_BASE_URL}/api/acad`, {
         headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
       });
 
@@ -66,7 +67,7 @@ const AList = () => {
           studentId: s.user?.userID || "N/A",
           name: s.user?.name || "N/A",
           department: s.user?.department,
-          profileImage: s.user?.profileImage ? `http://localhost:8000/imageUploads/uploads/${s.user.profileImage}` : "",
+          profileImage: s.user?.profileImage ? `${API_BASE_URL}/imageUploads/uploads/${s.user.profileImage}` : "",
         })));
       }
     } catch (err) {

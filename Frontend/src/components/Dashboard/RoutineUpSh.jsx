@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { useToast } from "../../context/ToastContext";
 import "./routine.css";
+import API_BASE_URL from "../../config/api";
 
 const RoutineUpsh = () => {
   const toast = useToast();
@@ -12,7 +13,7 @@ const RoutineUpsh = () => {
   // Get the latest routine
   const fetchRoutine = async () => {
     try {
-      const res = await axios.get("http://localhost:8000/api/routine/latest");
+      const res = await axios.get(`${API_BASE_URL}/api/routine/latest`);
       if (res.data.success) setLatestRoutine(res.data.routine);
     } catch (err) {
       console.error(err);
@@ -39,7 +40,7 @@ const RoutineUpsh = () => {
 
     try {
       const res = await axios.post(
-        "http://localhost:8000/api/routine/upload",
+        `${API_BASE_URL}/api/routine/upload`,
         data,
         { headers: { "Content-Type": "multipart/form-data" } }
       );
@@ -61,7 +62,7 @@ const RoutineUpsh = () => {
     if (!window.confirm("Are you sure you want to delete this routine? This will allow you to upload a new one.")) return;
 
     try {
-      const res = await axios.delete(`http://localhost:8000/api/routine/delete/${id}`);
+      const res = await axios.delete(`${API_BASE_URL}/api/routine/delete/${id}`);
       if (res.data.success) {
         toast.success("Routine Deleted Successfully!");
         setLatestRoutine(null);
@@ -125,7 +126,7 @@ const RoutineUpsh = () => {
 
             {/* Show routine PDF */}
             <div className="pdf-viewer-frame">
-              {`http://localhost:8000/uploads/routines/${latestRoutine.filename}`}
+              {`${API_BASE_URL}/uploads/routines/${latestRoutine.filename}`}
             </div>
           </div>
         )}

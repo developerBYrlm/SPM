@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router-dom";
 import { useToast } from "../../context/ToastContext";
 import AttachmentViewer from "../common/AttachmentViewer";
 import "../Dashboard/ViewActionButton/ViewActionButton.css";
+import API_BASE_URL from "../../config/api";
 
 const FacultyApplicationView = () => {
   const { id } = useParams();
@@ -18,7 +19,7 @@ const FacultyApplicationView = () => {
     const fetchFaculty = async () => {
       try {
         const res = await axios.get(
-          "http://localhost:8000/api/auth/me",
+          `${API_BASE_URL}/api/auth/me`,
           { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } }
         );
 
@@ -33,7 +34,7 @@ const FacultyApplicationView = () => {
     const fetchApp = async () => {
       try {
         const res = await axios.get(
-          `http://localhost:8000/api/student-application/application-view/${id}`,
+          `${API_BASE_URL}/api/student-application/application-view/${id}`,
           { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } }
         );
 
@@ -69,7 +70,7 @@ const FacultyApplicationView = () => {
 
     try {
       const res = await axios.put(
-        `http://localhost:8000/api/student-application/update-status/${id}`,
+        `${API_BASE_URL}/api/student-application/update-status/${id}`,
         { status },
         { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } }
       );

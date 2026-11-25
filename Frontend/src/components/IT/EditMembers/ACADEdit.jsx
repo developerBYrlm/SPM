@@ -5,6 +5,7 @@ import { useToast } from '../../../context/ToastContext'
 import PasswordInput from '../../common/PasswordInput'
 import '../../Dashboard/add.css'
 import '../../Dashboard/ViewActionButton/ViewActionButton.css'
+import API_BASE_URL from "../../../config/api";
 
 const ACADEdit = () => {
   const navigate = useNavigate()
@@ -27,7 +28,7 @@ const ACADEdit = () => {
 
       try {
         const res = await axios.get(
-          `http://localhost:8000/api/acad/acad-view/${id}`,
+          `${API_BASE_URL}/api/acad/acad-view/${id}`,
           {
             headers: {
               Authorization: `Bearer ${localStorage.getItem("token")}`
@@ -92,7 +93,7 @@ const ACADEdit = () => {
 
     try {
       const res = await axios.post(
-        `http://localhost:8000/api/acad/acad-edit/${id}`,
+        `${API_BASE_URL}/api/acad/acad-edit/${id}`,
         formDataObj,
         {
           headers: {

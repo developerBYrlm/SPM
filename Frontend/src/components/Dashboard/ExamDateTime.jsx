@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useToast } from "../../context/ToastContext";
 import "./add.css";
+import API_BASE_URL from "../../config/api";
 
 const ExamDateTime = () => {
   const toast = useToast();
@@ -31,7 +32,7 @@ const ExamDateTime = () => {
     const fetchExamSchedule = async () => {
       try {
         const response = await fetch(
-          "http://localhost:8000/api/exam-schedule",
+          `${API_BASE_URL}/api/exam-schedule`,
           {
             method: "GET",
             headers: {
@@ -83,7 +84,7 @@ const ExamDateTime = () => {
 
     try {
       const response = await fetch(
-        "http://localhost:8000/api/exam-schedule",
+        `${API_BASE_URL}/api/exam-schedule`,
         {
           method: "POST",
           headers: {

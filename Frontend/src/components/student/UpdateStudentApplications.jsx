@@ -4,6 +4,7 @@ import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
 import { useToast } from "../../context/ToastContext";
 import "../Dashboard/ViewActionButton/ViewActionButton.css";
+import API_BASE_URL from "../../config/api";
 
 const UpdateMissedExam = () => {
   const navigate = useNavigate();
@@ -28,7 +29,7 @@ const UpdateMissedExam = () => {
         if (!token) return;
 
         const res = await axios.get(
-          "http://localhost:8000/api/student-application/my-application",
+          `${API_BASE_URL}/api/student-application/my-application`,
           {
             headers: {
               Authorization: `Bearer ${token}`
@@ -138,7 +139,7 @@ const UpdateMissedExam = () => {
 
     try {
       const res = await axios.put(
-        "http://localhost:8000/api/student-application/application-update",
+        `${API_BASE_URL}/api/student-application/application-update`,
         data,
         {
           headers: {

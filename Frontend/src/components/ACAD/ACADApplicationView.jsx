@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router-dom";
 import { useToast } from "../../context/ToastContext";
 import AttachmentViewer from "../common/AttachmentViewer";
 import "../Dashboard/ViewActionButton/ViewActionButton.css";
+import API_BASE_URL from "../../config/api";
 
 const ACADApplicationView = () => {
   const { id } = useParams();
@@ -15,7 +16,7 @@ const ACADApplicationView = () => {
     const fetchApplication = async () => {
       try {
         const { data } = await axios.get(
-          `http://localhost:8000/api/student-application/application-view/${id}`,
+          `${API_BASE_URL}/api/student-application/application-view/${id}`,
           { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } }
         );
 

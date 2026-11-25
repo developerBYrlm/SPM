@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom'
 import { useToast } from '../../context/ToastContext'
 import Avatar from '../common/Avatar'
 import '../Dashboard/ViewActionButton/ViewActionButton.css'
+import API_BASE_URL from "../../config/api";
 
 const ACADProfile = () => {
   const { id } = useParams()
@@ -21,7 +22,7 @@ const ACADProfile = () => {
 
       try {
         const response = await axios.get(
-          `http://localhost:8000/api/acad/acad-view/${id}`,
+          `${API_BASE_URL}/api/acad/acad-view/${id}`,
           {
             headers: {
               Authorization: `Bearer ${localStorage.getItem("token")}`,
@@ -69,7 +70,7 @@ const ACADProfile = () => {
           <Avatar
             src={
               student.user?.profileImage
-                ? `http://localhost:8000/imageUploads/uploads/${student.user.profileImage}`
+                ? `${API_BASE_URL}/imageUploads/uploads/${student.user.profileImage}`
                 : ""
             }
             alt={student.user?.name || "ACAD"}

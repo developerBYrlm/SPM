@@ -115,10 +115,51 @@ button {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
+  padding: 24px 24px 64px 24px;
   background: linear-gradient(108deg, #020925 0%, #031445 16%, #042d6c 36%, #065b9e 56%, #0d8ec7 76%, #21b8eb 92%, #32c6f4 100%);
   position: relative;
   overflow: hidden;
+}
+
+/* Bottom-left Version Badge */
+.login-version-badge {
+  position: fixed;
+  left: 18px;
+  bottom: 16px;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 13px;
+  border-radius: 10px;
+  background: rgba(2, 11, 41, 0.58);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: #bae6fd;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.32), 0 0 12px rgba(56, 189, 248, 0.14);
+  user-select: none;
+}
+
+.login-version-badge .version-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #38bdf8;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.9);
+  flex-shrink: 0;
+}
+
+@media (max-width: 600px) {
+  .login-version-badge {
+    left: 12px;
+    bottom: 12px;
+    padding: 5px 10px;
+    font-size: 11px;
+  }
 }
 
 /* Auth Card (Clean Frosted Translucent Glassmorphism) */

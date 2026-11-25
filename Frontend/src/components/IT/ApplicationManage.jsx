@@ -6,6 +6,7 @@ import { useToast } from "../../context/ToastContext";
 import StudentApplicationButtons from "./ActionButtons/ApplicationManageButtons";
 import "../Dashboard/list.css";
 import "../Dashboard/studentButtons.css";
+import API_BASE_URL from "../../config/api";
 
 const ApplicationManage = () => {
   const [applications, setApplications] = useState([]);
@@ -19,7 +20,7 @@ const ApplicationManage = () => {
 
     try {
       const res = await axios.get(
-        "http://localhost:8000/api/student-application",
+        `${API_BASE_URL}/api/student-application`,
         { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } }
       );
 
@@ -63,7 +64,7 @@ const ApplicationManage = () => {
 
     try {
       const res = await axios.delete(
-        "http://localhost:8000/api/student-application/application-remove-all",
+        `${API_BASE_URL}/api/student-application/application-remove-all`,
         { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } }
       );
 

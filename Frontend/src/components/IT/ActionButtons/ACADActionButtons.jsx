@@ -2,6 +2,7 @@ import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "../../../context/ToastContext";
 import "../../Dashboard/studentButtons.css";
+import API_BASE_URL from "../../../config/api";
 
 const ACADActionButtons = ({ id, onDeleteSuccess }) => {
   const navigate = useNavigate();
@@ -13,7 +14,7 @@ const ACADActionButtons = ({ id, onDeleteSuccess }) => {
     if (confirmRemove) {
       try {
         const response = await axios.delete(
-          `http://localhost:8000/api/acad/acad-remove/${id}`,
+          `${API_BASE_URL}/api/acad/acad-remove/${id}`,
           {
             headers: {
               Authorization: `Bearer ${localStorage.getItem("token")}`,

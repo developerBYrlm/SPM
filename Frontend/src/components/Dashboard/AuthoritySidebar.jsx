@@ -3,6 +3,7 @@ import { NavLink, useNavigate, useLocation } from 'react-router-dom'
 import axios from 'axios';
 import { useAuth } from '../../context/authContext';
 import './authoritySidebar.css'
+import API_BASE_URL from "../../config/api";
 
 
 const AuthoritySidebar = () => {
@@ -18,7 +19,7 @@ const AuthoritySidebar = () => {
       const token = localStorage.getItem("token");
       if (!token) return;
 
-      const res = await axios.get("http://localhost:8000/api/student-application", {
+      const res = await axios.get(`${API_BASE_URL}/api/student-application`, {
         headers: { Authorization: `Bearer ${token}` }
       });
 
@@ -41,7 +42,7 @@ const AuthoritySidebar = () => {
     let active = true;
     const fetchFreshProfile = async () => {
       try {
-        const res = await axios.get("http://localhost:8000/api/auth/me", {
+        const res = await axios.get(`${API_BASE_URL}/api/auth/me`, {
           headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
         });
         if (active && res.data.success && res.data.user) {
@@ -64,7 +65,7 @@ const AuthoritySidebar = () => {
       try {
         const token = localStorage.getItem("token");
         if (!token) return;
-        const res = await axios.get("http://localhost:8000/api/student-application", {
+        const res = await axios.get(`${API_BASE_URL}/api/student-application`, {
           headers: { Authorization: `Bearer ${token}` }
         });
         if (active && res.data.success && Array.isArray(res.data.applications)) {

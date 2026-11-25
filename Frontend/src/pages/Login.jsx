@@ -1,6 +1,7 @@
 import axios from "axios";
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import API_BASE_URL from "../config/api";
 import { useAuth } from "../context/authContext";
 import "./website.css";
 import "./pageAnimation.css";
@@ -22,7 +23,7 @@ const Login = () => {
 
     try {
       const response = await axios.post(
-        "http://localhost:8000/api/auth/login",
+        `${API_BASE_URL}/api/auth/login`,
         { email, password }
       );
 
@@ -95,6 +96,11 @@ const Login = () => {
               Login
             </button>
           </form>
+        </div>
+
+        <div className="login-version-badge" aria-label="Application Version">
+          <span className="version-dot"></span>
+          <span>Version 4.0.89</span>
         </div>
       </div>
 

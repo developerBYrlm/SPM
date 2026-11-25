@@ -5,6 +5,7 @@ import DataTable from "react-data-table-component";
 import FacultyButtons from "./facultyButtons"; // default import
 import Avatar from "../common/Avatar";
 import "./list.css";
+import API_BASE_URL from "../../config/api";
 
 
 //faculty list
@@ -17,7 +18,7 @@ const FList = () => {
 
   const fetchAuthorityProfile = async () => {
     try {
-      const res = await axios.get("http://localhost:8000/api/auth/me", {
+      const res = await axios.get(`${API_BASE_URL}/api/auth/me`, {
         headers: {
           Authorization: `Bearer ${localStorage.getItem("token")}`,
         },
@@ -50,7 +51,7 @@ const FList = () => {
   const fetchStudents = async () => {
     setLoading(true);
     try {
-      const res = await axios.get("http://localhost:8000/api/faculty", {
+      const res = await axios.get(`${API_BASE_URL}/api/faculty`, {
         headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
       });
 
@@ -62,7 +63,7 @@ const FList = () => {
           studentId: s.user?.userID || "N/A",
           name: s.user?.name || "N/A",
           department: s.user?.department,
-          profileImage: s.user?.profileImage ? `http://localhost:8000/imageUploads/uploads/${s.user.profileImage}` : "",
+          profileImage: s.user?.profileImage ? `${API_BASE_URL}/imageUploads/uploads/${s.user.profileImage}` : "",
         })));
       }
     } catch (err) {

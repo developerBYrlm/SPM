@@ -6,6 +6,7 @@ import PasswordInput from '../common/PasswordInput';
 import './add.css'
 import './routine.css'
 import './ViewActionButton/ViewActionButton.css'
+import API_BASE_URL from "../../config/api";
 
 
 const AuthorityProfileUpdate = () => {
@@ -29,7 +30,7 @@ const AuthorityProfileUpdate = () => {
     const fetchStudent = async () => {
       try {
         const res = await axios.get(
-          `http://localhost:8000/api/authority/authority-view/${id}`,
+          `${API_BASE_URL}/api/authority/authority-view/${id}`,
           {
             headers: {
               Authorization: `Bearer ${localStorage.getItem("token")}`
@@ -94,7 +95,7 @@ const AuthorityProfileUpdate = () => {
 
     try {
       const res = await axios.post(
-        `http://localhost:8000/api/authority/authority-edit/${id}`,
+        `${API_BASE_URL}/api/authority/authority-edit/${id}`,
         formDataObj,
         {
           headers: {

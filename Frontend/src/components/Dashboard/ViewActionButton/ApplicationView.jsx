@@ -5,6 +5,7 @@ import { useAuth } from "../../../context/authContext";
 import { useToast } from "../../../context/ToastContext";
 import AttachmentViewer from "../../common/AttachmentViewer";
 import "./ViewActionButton.css";
+import API_BASE_URL from "../../../config/api";
 
 const ApplicationView = () => {
   const { id } = useParams();
@@ -31,7 +32,7 @@ const ApplicationView = () => {
     const fetchMe = async () => {
       try {
         if (!token) return;
-        const res = await axios.get("http://localhost:8000/api/auth/me", {
+        const res = await axios.get(`${API_BASE_URL}/api/auth/me`, {
           headers: { Authorization: `Bearer ${token}` }
         });
         if (res.data.success && res.data.user) {
@@ -49,7 +50,7 @@ const ApplicationView = () => {
     const fetchApp = async () => {
       try {
         const res = await axios.get(
-          `http://localhost:8000/api/student-application/application-view/${id}`,
+          `${API_BASE_URL}/api/student-application/application-view/${id}`,
           { headers: { Authorization: `Bearer ${token}` } }
         );
 
@@ -112,7 +113,7 @@ const ApplicationView = () => {
     // 2. Sync with backend database
     try {
       const res = await axios.put(
-        `http://localhost:8000/api/student-application/update-status/${id}`,
+        `${API_BASE_URL}/api/student-application/update-status/${id}`,
         { status: statusPayload },
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -151,7 +152,7 @@ const ApplicationView = () => {
     // 2. Sync with backend database
     try {
       const res = await axios.put(
-        `http://localhost:8000/api/student-application/update-status/${id}`,
+        `${API_BASE_URL}/api/student-application/update-status/${id}`,
         { status: statusPayload },
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -177,7 +178,7 @@ const ApplicationView = () => {
     try {
       setActionLoading(true);
       const res = await axios.put(
-        `http://localhost:8000/api/student-application/update-consider-amount/${id}`,
+        `${API_BASE_URL}/api/student-application/update-consider-amount/${id}`,
         { percentage: considerPercentage },
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -207,7 +208,7 @@ const ApplicationView = () => {
 
     try {
       const res = await axios.put(
-        `http://localhost:8000/api/student-application/grant-permission/${id}`,
+        `${API_BASE_URL}/api/student-application/grant-permission/${id}`,
         {},
         { headers: { Authorization: `Bearer ${token}` } }
       );

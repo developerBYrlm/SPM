@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 
 import '../Dashboard/authoritySummary.css'
 import './faculty.css'
+import API_BASE_URL from "../../config/api";
 
 
 
@@ -16,7 +17,7 @@ const FacultyStudentView = () => {
   useEffect(() => {
     const fetchFacultyProfile = async () => {
       try {
-        const res = await fetch("http://localhost:8000/api/auth/me", {
+        const res = await fetch(`${API_BASE_URL}/api/auth/me`, {
           headers: {
             Authorization: `Bearer ${token}`,
           },
@@ -35,7 +36,7 @@ const FacultyStudentView = () => {
     const fetchApplications = async () => {
       try {
         const res = await fetch(
-          "http://localhost:8000/api/student-application",
+          `${API_BASE_URL}/api/student-application`,
           {
             headers: {
               Authorization: `Bearer ${token}`,

@@ -5,6 +5,7 @@ import DataTable from "react-data-table-component";
 import AuthorityButtons from "./ActionButtons/AuthorityActionButtons"; // default import
 import Avatar from "../common/Avatar";
 import "../Dashboard/list.css";
+import API_BASE_URL from "../../config/api";
 
 const AuthorityList = () => {
   const [students, setStudents] = useState([]);
@@ -21,7 +22,7 @@ const AuthorityList = () => {
   const fetchStudents = async () => {
     setLoading(true);
     try {
-      const res = await axios.get("http://localhost:8000/api/authority", {
+      const res = await axios.get(`${API_BASE_URL}/api/authority`, {
         headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
       });
 
@@ -34,7 +35,7 @@ const AuthorityList = () => {
           name: s.user?.name || "N/A",
           designation: s.user?.designation || "N/A",
           department: s.user?.department || "N/A",
-          profileImage: s.user?.profileImage ? `http://localhost:8000/imageUploads/uploads/${s.user.profileImage}` : "",
+          profileImage: s.user?.profileImage ? `${API_BASE_URL}/imageUploads/uploads/${s.user.profileImage}` : "",
         })));
       }
     } catch (err) {
