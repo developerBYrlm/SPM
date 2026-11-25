@@ -1,7 +1,7 @@
 # Special Exam Management System (SEMS) — Northern University Bangladesh
 
 **Version:** `4.0.89`  
-**Live Backend API:** `https://spm-1-u37a.onrender.com`  
+**Live :** `https://spm-2-j7gf.onrender.com/login`  
 **Repository:** [developerBYrlm/SPM](https://github.com/developerBYrlm/SPM)
 
 A full-stack MERN (MongoDB, Express, React, Node.js) web platform designed to digitalize and streamline the **Special Examination** application, multi-tier departmental review, physical permission workflow, fee consideration, exam scheduling, email notification, and official Admit Card PDF generation processes for **Northern University Bangladesh (NUB)**.
