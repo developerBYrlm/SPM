@@ -44,10 +44,10 @@ const buildUpdatedFacultyStatuses = (courses, oldFacultyStatuses = []) => {
 // Update student application
 export const UpdateStudentApplication = async (req, res) => {
   try {
-    const { courses, reason, totalFine } = req.body;
+    const { courses, reason, totalFine, semester, section } = req.body;
 
-    // Find application by logged-in user
-    const application = await StudentApplication.findOne({ user: req.user.id });
+    // Find latest application by logged-in user
+    const application = await StudentApplication.findOne({ user: req.user.id }).sort({ createdAt: -1 });
 
     if (!application) {
       return res.status(404).json({
@@ -105,6 +105,16 @@ export const UpdateStudentApplication = async (req, res) => {
       reason: reason || application.reason
     };
 
+    if (semester !== undefined && String(semester).trim()) {
+      updateData.semester = String(semester).trim().toUpperCase();
+    } else if (application.semester) {
+      updateData.semester = String(application.semester).trim().toUpperCase();
+    }
+
+    if (section !== undefined && String(section).trim()) {
+      updateData.section = String(section).trim().toUpperCase();
+    }
+
     // Replace old PDF with new PDF
     if (req.file) {
       if (application.attachment && fs.existsSync(application.attachment)) {
@@ -114,8 +124,8 @@ export const UpdateStudentApplication = async (req, res) => {
       updateData.attachment = req.file.path;
     }
 
-    const updatedApplication = await StudentApplication.findOneAndUpdate(
-      { user: req.user.id },
+    const updatedApplication = await StudentApplication.findByIdAndUpdate(
+      application._id,
       { $set: updateData },
       { new: true, runValidators: true }
     );

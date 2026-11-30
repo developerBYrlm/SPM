@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import DashboardHeader from '../common/DashboardHeader';
 import '../Dashboard/authoritySummary.css';
 import API_BASE_URL from "../../config/api";
 
@@ -57,7 +58,11 @@ const StudentApplication = () => {
 
       <div className="main-content">
         <div className="dashboard-container">
-          <h3 className="dashboard-title">Student Dashboard</h3>
+          <DashboardHeader
+            title="Student Dashboard"
+            subtitle="Special Exam Application Portal"
+            icon="fa-graduation-cap"
+          />
           <div className='user-design'>
             <a
               href="/student-dashboard/new-application"
@@ -66,7 +71,6 @@ const StudentApplication = () => {
             >
               <button
                 className="user"
-                style={{ textDecoration: "none", borderBottom: "none" }}
               >
                 <i className="fa-solid fa-file-circle-plus"></i> New Applications
               </button>
@@ -77,7 +81,6 @@ const StudentApplication = () => {
             >
               <button
                 className="user"
-                style={{ textDecoration: "none", borderBottom: "none" }}
               >
                 <i className="fa-solid fa-file-pen"></i> Update Applications
               </button>
@@ -88,7 +91,6 @@ const StudentApplication = () => {
             >
               <button
                 className="user"
-                style={{ textDecoration: "none", borderBottom: "none" }}
               >
                 <i className="fa-solid fa-clock-rotate-left"></i> Application Status
               </button>
@@ -99,7 +101,6 @@ const StudentApplication = () => {
             >
               <button
                 className="user"
-                style={{ textDecoration: "none", borderBottom: "none" }}
               >
                 <i className="fa-solid fa-id-card"></i> Download Admit
               </button>
@@ -111,7 +112,6 @@ const StudentApplication = () => {
               <button
                 className="user"
                 disabled={!sId}
-                style={{ textDecoration: "none", borderBottom: "none" }}
               >
                 <i className="fa-solid fa-user"></i> Profile
               </button>
@@ -128,7 +128,6 @@ const StudentApplication = () => {
               <button
                 className="user"
                 disabled={!sId}
-                style={{ textDecoration: "none", borderBottom: "none" }}
               >
                 <i className="fa-solid fa-user-pen"></i> Update Profile
               </button>

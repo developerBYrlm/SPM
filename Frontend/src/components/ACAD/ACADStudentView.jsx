@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link } from 'react-router-dom'
+import DashboardHeader from '../common/DashboardHeader';
 
 import '../Dashboard/authoritySummary.css'
 import API_BASE_URL from "../../config/api";
@@ -81,7 +82,11 @@ const ACADStudentView = () => {
     <div className="main-content">
       <div className="dashboard-container">
 
-        <h3 className="dashboard-title">ACAD Dashboard</h3>
+        <DashboardHeader
+          title="ACAD Dashboard"
+          subtitle="Academic Review & Fee Tracking"
+          icon="fa-building-columns"
+        />
 
         <div className="dashboard-cards">
           <Link to="/acad-dashboard/students-applications-approve">

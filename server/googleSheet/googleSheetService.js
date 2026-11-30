@@ -23,7 +23,21 @@ const TAB_NAME = process.env.GOOGLE_SHEET_TAB_NAME || "Sheet1";
 // Persistent in-memory singletons for lightning-fast updates
 let cachedSheetsClient = null;
 let hasLoggedMissingCredentials = false;
-const studentRowCache = new Map(); // studentId (lowercase, trimmed) -> rowNumber
+// Maps composite unique key "<STUDENT_ID>||<EXAM_TYPE>||<SEMESTER>" -> 1-based row number
+const applicationRowCache = new Map();
+
+const normalizeKeyPart = (value) =>
+  String(value || "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .toUpperCase();
+
+const buildApplicationUniqueKey = (studentId, missedExamType, semester) => {
+  const sid = normalizeKeyPart(studentId);
+  const etype = normalizeKeyPart(missedExamType);
+  const sem = normalizeKeyPart(semester);
+  return `${sid}||${etype}||${sem}`;
+};
 
 // Resolve Google Service Account credentials from env vars (Render/production) or local JSON file
 const getGoogleAuthConfig = () => {
@@ -179,13 +193,13 @@ export const getSheetTabName = async () => {
  */
 export const buildRowFromApplication = (application) => {
   return [
-    application.studentId ? String(application.studentId).trim() : "",
-    application.department || "",
+    application.studentId ? String(application.studentId).trim().toUpperCase() : "",
+    application.department ? String(application.department).trim().toUpperCase() : "",
     formatDateString(application.createdAt || application.missedExamDate),
     application.name || "",
-    application.missedExamType || "",
-    application.semester || "",
-    application.section || "",
+    application.missedExamType ? String(application.missedExamType).trim() : "",
+    application.semester ? String(application.semester).trim().toUpperCase() : "",
+    application.section ? String(application.section).trim().toUpperCase() : "",
     formatCoursesString(application.courses),
     application.reason || "",
     application.authorityStatus || "Pending",
@@ -193,44 +207,57 @@ export const buildRowFromApplication = (application) => {
 };
 
 /**
- * High-speed row locator:
- * Fetches Column A from Google Sheet, matches studentId, and updates in-memory cache.
- * Returns 1-indexed row number (e.g. 2, 3) or null if not found.
+ * Refresh in-memory row index cache across ALL rows of the Google Sheet
+ * Unique identity: (Student ID + Exam Type + Semester)
  */
-export const findRowNumberByStudentId = async (sheets, studentId, forceRefresh = false) => {
-  if (!studentId) return null;
-  const targetId = String(studentId).trim().toLowerCase();
-
-  if (!forceRefresh && studentRowCache.has(targetId)) {
-    return studentRowCache.get(targetId);
-  }
-
-  // Fast query: fetch only Column A
+const refreshApplicationRowCache = async (sheets) => {
   const response = await sheets.spreadsheets.values.get({
     spreadsheetId: SPREADSHEET_ID,
-    range: `'${TAB_NAME}'!A:A`,
+    range: `'${TAB_NAME}'!A:F`,
   });
 
   const rows = response.data.values || [];
-  studentRowCache.clear();
+  applicationRowCache.clear();
 
-  let targetRow = null;
-  // Row 1 (index 0) is header ('Student ID')
+  // Row 1 (index 0) is header
   for (let i = 1; i < rows.length; i++) {
-    const cellId = rows[i]?.[0] ? String(rows[i][0]).trim().toLowerCase() : "";
-    if (cellId) {
-      studentRowCache.set(cellId, i + 1);
-      if (cellId === targetId) {
-        targetRow = i + 1;
-      }
-    }
-  }
+    const row = rows[i] || [];
+    const cellId = normalizeKeyPart(row[0]); // Column A: Student ID
+    if (!cellId) continue;
 
-  return targetRow;
+    const cellExamType = normalizeKeyPart(row[4]); // Column E: Exam Type
+    const cellSemester = normalizeKeyPart(row[5]); // Column F: Semester
+    const compositeKey = buildApplicationUniqueKey(cellId, cellExamType, cellSemester);
+    applicationRowCache.set(compositeKey, i + 1);
+  }
 };
 
 /**
- * 1. Student applies: write application to Google Sheet (default status: "Pending")
+ * Locate exact 1-indexed row number in Google Sheet by (Student ID + Exam Type + Semester).
+ * Falls back to full sheet scan when not found in cache so any existing row is accurately detected.
+ */
+export const findRowNumberByApplication = async (
+  sheets,
+  { studentId, missedExamType, semester },
+  forceRefresh = false
+) => {
+  const sid = normalizeKeyPart(studentId);
+  if (!sid) return null;
+
+  const targetKey = buildApplicationUniqueKey(sid, missedExamType, semester);
+
+  if (!forceRefresh && applicationRowCache.has(targetKey)) {
+    return applicationRowCache.get(targetKey);
+  }
+
+  await refreshApplicationRowCache(sheets);
+  return applicationRowCache.get(targetKey) || null;
+};
+
+/**
+ * 1. Student applies (or re-submits):
+ *    - If same (Student ID + Exam Type + Semester) already exists -> override/update that row.
+ *    - If unique key differs (e.g. different Exam Type or Semester) -> append a new row.
  */
 export const syncNewApplicationToSheet = async (application) => {
   const startTime = Date.now();
@@ -240,19 +267,33 @@ export const syncNewApplicationToSheet = async (application) => {
     const sheets = await getSheetsClient();
     if (!sheets) return;
     const studentId = String(application.studentId).trim();
+    const compositeKey = buildApplicationUniqueKey(
+      studentId,
+      application.missedExamType,
+      application.semester
+    );
 
-    // Default authority status to "Pending" upon initial submission
     if (!application.authorityStatus) {
       application.authorityStatus = "Pending";
     }
 
     const rowValues = buildRowFromApplication(application);
 
-    // Check if this student ID is already in the sheet
-    const existingRow = await findRowNumberByStudentId(sheets, studentId);
+    // Check full sheet by composite key (Student ID + Exam Type + Semester)
+    const existingRow = await findRowNumberByApplication(
+      sheets,
+      {
+        studentId,
+        missedExamType: application.missedExamType,
+        semester: application.semester,
+      },
+      true
+    );
 
     if (existingRow) {
-      console.log(`[GoogleSheet] Student ${studentId} already exists at row ${existingRow}. Updating row...`);
+      console.log(
+        `[GoogleSheet] Matching application (${compositeKey}) found at row ${existingRow}. Overriding row...`
+      );
       await sheets.spreadsheets.values.update({
         spreadsheetId: SPREADSHEET_ID,
         range: `'${TAB_NAME}'!A${existingRow}:J${existingRow}`,
@@ -261,12 +302,14 @@ export const syncNewApplicationToSheet = async (application) => {
           values: [rowValues],
         },
       });
-      studentRowCache.set(studentId.toLowerCase(), existingRow);
-      console.log(`[GoogleSheet] Row ${existingRow} updated for student ${studentId} in ${Date.now() - startTime}ms`);
+      applicationRowCache.set(compositeKey, existingRow);
+      console.log(
+        `[GoogleSheet] Row ${existingRow} updated for ${compositeKey} in ${Date.now() - startTime}ms`
+      );
       return;
     }
 
-    // Append new row
+    // Append new row (preserves previous rows for other semesters/exam types)
     const response = await sheets.spreadsheets.values.append({
       spreadsheetId: SPREADSHEET_ID,
       range: `'${TAB_NAME}'!A:J`,
@@ -277,52 +320,84 @@ export const syncNewApplicationToSheet = async (application) => {
       },
     });
 
-    // Determine row number from append response
     const updatedRange = response.data.updates?.updatedRange || "";
     const match = updatedRange.match(/!A(\d+):/i) || updatedRange.match(/(\d+)$/);
     if (match && match[1]) {
-      studentRowCache.set(studentId.toLowerCase(), parseInt(match[1], 10));
+      applicationRowCache.set(compositeKey, parseInt(match[1], 10));
     }
 
-    console.log(`[GoogleSheet] New application appended for student ${studentId} (Status: Pending) in ${Date.now() - startTime}ms`);
+    console.log(
+      `[GoogleSheet] New application row appended for ${compositeKey} (Status: ${application.authorityStatus}) in ${Date.now() - startTime}ms`
+    );
   } catch (error) {
-    console.error(`[GoogleSheet] Error syncing new application for student ${application?.studentId}:`, error.message);
+    console.error(
+      `[GoogleSheet] Error syncing new application for student ${application?.studentId}:`,
+      error.message
+    );
   }
 };
 
 /**
- * 2. Authority approved or rejected: detect studentId, find row, and update Column J
+ * 2. Authority approved or rejected: match exact (Student ID + Exam Type + Semester) row and update Column J
  */
-export const syncAuthorityStatusToSheet = async (studentId, newAuthorityStatus) => {
+export const syncAuthorityStatusToSheet = async (applicationOrStudentId, newAuthorityStatus) => {
   const startTime = Date.now();
   try {
-    if (!studentId) return;
+    if (!applicationOrStudentId) return;
 
     const sheets = await getSheetsClient();
     if (!sheets) return;
+
+    const isObj = typeof applicationOrStudentId === "object" && applicationOrStudentId !== null;
+    const studentId = isObj ? applicationOrStudentId.studentId : applicationOrStudentId;
+    const missedExamType = isObj ? applicationOrStudentId.missedExamType : "";
+    const semester = isObj ? applicationOrStudentId.semester : "";
+
+    if (!studentId) return;
+
     const cleanId = String(studentId).trim();
     const statusVal = newAuthorityStatus || "Pending";
+    const compositeKey = buildApplicationUniqueKey(cleanId, missedExamType, semester);
 
-    // Detect row on Google Sheet by student ID
-    let rowNumber = await findRowNumberByStudentId(sheets, cleanId);
+    let rowNumber = await findRowNumberByApplication(
+      sheets,
+      { studentId: cleanId, missedExamType, semester },
+      true
+    );
 
-    // If not found in cache, force refresh from sheet
-    if (!rowNumber) {
-      rowNumber = await findRowNumberByStudentId(sheets, cleanId, true);
+    // Legacy fallback if called with bare studentId string without examType/semester
+    if (!rowNumber && !missedExamType && !semester) {
+      await refreshApplicationRowCache(sheets);
+      const prefix = `${normalizeKeyPart(cleanId)}||`;
+      for (const [key, rNum] of applicationRowCache.entries()) {
+        if (key.startsWith(prefix)) {
+          rowNumber = rNum;
+          break;
+        }
+      }
     }
 
     if (!rowNumber) {
-      console.log(`[GoogleSheet] Student ${cleanId} not found in sheet for status update. Pulling full application from DB...`);
-      const { default: StudentApplication } = await import("../models/StudentApplication.js");
-      const app = await StudentApplication.findOne({ studentId: cleanId });
-      if (app) {
-        app.authorityStatus = statusVal;
-        await syncNewApplicationToSheet(app);
+      console.log(
+        `[GoogleSheet] Row not found for ${compositeKey} during status update. Pulling full application from DB...`
+      );
+      if (isObj && applicationOrStudentId.missedExamType) {
+        await syncNewApplicationToSheet({
+          ...applicationOrStudentId,
+          authorityStatus: statusVal,
+        });
+      } else {
+        const { default: StudentApplication } = await import("../models/StudentApplication.js");
+        const app = await StudentApplication.findOne({ studentId: cleanId }).sort({ createdAt: -1 });
+        if (app) {
+          app.authorityStatus = statusVal;
+          await syncNewApplicationToSheet(app);
+        }
       }
       return;
     }
 
-    // Update ONLY Column J (Authority status) for that specific matched row
+    // Update ONLY Column J (Authority status) for that exact matched application row
     await sheets.spreadsheets.values.update({
       spreadsheetId: SPREADSHEET_ID,
       range: `'${TAB_NAME}'!J${rowNumber}`,
@@ -332,14 +407,17 @@ export const syncAuthorityStatusToSheet = async (studentId, newAuthorityStatus) 
       },
     });
 
-    console.log(`[GoogleSheet] Authority status updated to '${statusVal}' for student ${cleanId} at row ${rowNumber} in ${Date.now() - startTime}ms`);
+    console.log(
+      `[GoogleSheet] Authority status updated to '${statusVal}' for ${compositeKey} at row ${rowNumber} in ${Date.now() - startTime}ms`
+    );
   } catch (error) {
-    console.error(`[GoogleSheet] Error updating Authority status for student ${studentId}:`, error.message);
+    console.error(`[GoogleSheet] Error updating Authority status:`, error.message);
   }
 };
 
 /**
- * 3. Student updates application: detect studentId, find row, and update full row data
+ * 3. Student updates application: match exact (Student ID + Exam Type + Semester) row and update it;
+ *    if not present yet, append a new row without overwriting other semesters/exam types.
  */
 export const syncUpdatedApplicationToSheet = async (application) => {
   const startTime = Date.now();
@@ -349,22 +427,32 @@ export const syncUpdatedApplicationToSheet = async (application) => {
     const sheets = await getSheetsClient();
     if (!sheets) return;
     const studentId = String(application.studentId).trim();
+    const compositeKey = buildApplicationUniqueKey(
+      studentId,
+      application.missedExamType,
+      application.semester
+    );
 
-    // Detect row on Google Sheet by student ID
-    let rowNumber = await findRowNumberByStudentId(sheets, studentId);
-    if (!rowNumber) {
-      rowNumber = await findRowNumberByStudentId(sheets, studentId, true);
-    }
+    const rowNumber = await findRowNumberByApplication(
+      sheets,
+      {
+        studentId,
+        missedExamType: application.missedExamType,
+        semester: application.semester,
+      },
+      true
+    );
 
     const rowValues = buildRowFromApplication(application);
 
     if (!rowNumber) {
-      console.log(`[GoogleSheet] Student ${studentId} not found in sheet during update. Appending new row...`);
+      console.log(
+        `[GoogleSheet] Matching application (${compositeKey}) not found during update. Appending new row...`
+      );
       await syncNewApplicationToSheet(application);
       return;
     }
 
-    // Update all columns A through J for this matched student row
     await sheets.spreadsheets.values.update({
       spreadsheetId: SPREADSHEET_ID,
       range: `'${TAB_NAME}'!A${rowNumber}:J${rowNumber}`,
@@ -374,14 +462,20 @@ export const syncUpdatedApplicationToSheet = async (application) => {
       },
     });
 
-    console.log(`[GoogleSheet] Updated application data for student ${studentId} at row ${rowNumber} in ${Date.now() - startTime}ms`);
+    applicationRowCache.set(compositeKey, rowNumber);
+    console.log(
+      `[GoogleSheet] Updated application data for ${compositeKey} at row ${rowNumber} in ${Date.now() - startTime}ms`
+    );
   } catch (error) {
-    console.error(`[GoogleSheet] Error syncing updated application for student ${application?.studentId}:`, error.message);
+    console.error(
+      `[GoogleSheet] Error syncing updated application for student ${application?.studentId}:`,
+      error.message
+    );
   }
 };
 
 /**
- * Bulk sync for startup reconciliation: skips already existing rows to stay super fast
+ * Bulk sync for startup reconciliation: checks uniqueness by (Student ID + Exam Type + Semester)
  */
 export const syncAllApplicationsToSheet = async (applications = []) => {
   const startTime = Date.now();
@@ -390,15 +484,17 @@ export const syncAllApplicationsToSheet = async (applications = []) => {
     const sheets = await getSheetsClient();
     if (!sheets) return { success: false, skipped: true, count: 0 };
 
-    // Populate row cache once from Column A
-    await findRowNumberByStudentId(sheets, "warmup-probe", true);
+    await refreshApplicationRowCache(sheets);
 
     let count = 0;
     for (const app of applications) {
       if (!app || !app.studentId) continue;
-      const cleanId = String(app.studentId).trim().toLowerCase();
-      // Only insert if completely missing from sheet
-      if (!studentRowCache.has(cleanId)) {
+      const compositeKey = buildApplicationUniqueKey(
+        app.studentId,
+        app.missedExamType,
+        app.semester
+      );
+      if (!applicationRowCache.has(compositeKey)) {
         await syncNewApplicationToSheet(app);
         count++;
       }

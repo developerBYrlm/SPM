@@ -75,9 +75,15 @@ const ApplyMissedExam = () => {
   // Update form data
   const handleChange = (e) => {
     const { name, value, files } = e.target;
+    const nextValue =
+      name === "attachment"
+        ? files[0]
+        : name === "semester"
+          ? value.toUpperCase()
+          : value;
     setFormData((prev) => ({
       ...prev,
-      [name]: name === "attachment" ? files[0] : value
+      [name]: nextValue
     }));
   };
 
@@ -128,8 +134,8 @@ const ApplyMissedExam = () => {
     data.append("name", formData.name);
     data.append("missedExamType", formData.missedExamType);
     data.append("missedExamDate", formData.missedExamDate);
-    data.append("semester", formData.semester);
-    data.append("section", section);
+    data.append("semester", formData.semester.trim().toUpperCase());
+    data.append("section", section.trim().toUpperCase());
     data.append("department", formData.department);
     data.append("reason", formData.reason);
     data.append("totalFine", totalFine);
@@ -306,8 +312,13 @@ const ApplyMissedExam = () => {
             <div className="form-group">
               <label>Semester</label>
               <input
-                type="text" name="semester" placeholder="Summer 2026 .. .."
-                required value={formData.semester} onChange={handleChange}
+                type="text"
+                name="semester"
+                placeholder="SUMMER 2026 .. .."
+                required
+                value={formData.semester}
+                onChange={handleChange}
+                style={{ textTransform: "uppercase" }}
               />
             </div>
 

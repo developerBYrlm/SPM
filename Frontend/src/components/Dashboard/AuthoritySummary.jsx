@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import DashboardHeader from "../common/DashboardHeader";
 import "./authoritySummary.css";
 import API_BASE_URL from "../../config/api";
 
@@ -82,7 +83,11 @@ const AuthoritySummary = () => {
     <div className="main-content">
       <div className="dashboard-container">
 
-        <h3 className="dashboard-title">Authority Dashboard</h3>
+        <DashboardHeader
+          title="Authority Dashboard"
+          subtitle="Approval & Exam Control Portal"
+          icon="fa-user-shield"
+        />
 
         <div className="dashboard-cards">
           <Link to="/authority-dashboard/students-applications">

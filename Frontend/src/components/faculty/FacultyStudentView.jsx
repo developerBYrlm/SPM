@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link } from 'react-router-dom'
+import DashboardHeader from '../common/DashboardHeader';
 
 import '../Dashboard/authoritySummary.css'
 import './faculty.css'
@@ -106,7 +107,11 @@ const FacultyStudentView = () => {
     <div>
       <div className="main-content">
         <div className="dashboard-container">
-          <h3 className="dashboard-title_unknown" >Faculty Dashboard</h3>
+          <DashboardHeader
+            title="Faculty Dashboard"
+            subtitle="Course Application Verification"
+            icon="fa-chalkboard-user"
+          />
 
           {/* Dashboard Cards */}
           <div className="dashboard-three-cards">
@@ -140,7 +145,6 @@ const FacultyStudentView = () => {
               <button
                 className="user"
                 disabled={!fId}
-                style={{ textDecoration: "none", borderBottom: "none" }}
               >
                 <i className="fa-solid fa-id-badge"></i> Profile
               </button>
@@ -162,7 +166,6 @@ const FacultyStudentView = () => {
               <button
                 className="user"
                 disabled={!fId}
-                style={{ textDecoration: "none", borderBottom: "none" }}
               >
                 <i className="fa-solid fa-user-pen"></i> Update Profile
               </button>

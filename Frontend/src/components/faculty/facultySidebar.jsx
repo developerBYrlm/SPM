@@ -18,7 +18,16 @@ const FacultySidebar = () => {
     <div>
       {/* Sidebar */}
       <div className="sidebar">
-        <h3 className="sidebar-titlee">NUB</h3>
+        <h3 className="sidebar-titlee">
+          <a
+            href="https://www.nub.ac.bd/"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Northern University Bangladesh"
+          >
+            NUB
+          </a>
+        </h3>
         <h3 className="sidebar-titles">Special Exam Applications</h3>
 
         <div className="sidebar-welcome">

@@ -1,5 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import DashboardHeader from "../common/DashboardHeader";
 import "../Dashboard/authoritySummary.css";
 
 const ITSummary = () => {
@@ -11,7 +12,11 @@ const ITSummary = () => {
     <div className="main-content">
       <div className="dashboard-container">
         
-        <h3 className="dashboard-title">IT Dashboard</h3>
+        <DashboardHeader
+          title="IT Dashboard"
+          subtitle="System & User Administration"
+          icon="fa-laptop-code"
+        />
 
 
         <div className="user-design">

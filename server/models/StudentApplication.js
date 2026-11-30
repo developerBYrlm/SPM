@@ -9,8 +9,8 @@ const studentApplicationSchema = new mongoose.Schema({
   missedExamType: { type: String, required: true },
   missedExamDate: { type: Date, required: true },
 
-  semester: { type: String, required: true },
-  section: { type: String, required: true },
+  semester: { type: String, required: true, trim: true, uppercase: true },
+  section: { type: String, required: true, trim: true, uppercase: true },
   reason: { type: String, required: true },
 
   department: {

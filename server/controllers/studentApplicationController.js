@@ -166,14 +166,17 @@ export const applyStudentApplication = async (req, res) => {
       : null;
     const specialPermissionGranted = !requiresSpecialPermission;
 
+    const normalizedSemester = String(semester || "").trim().toUpperCase();
+    const normalizedSection = String(section || "").trim().toUpperCase();
+
     const application = new StudentApplication({
       user: user._id,
       studentId: user.userID,
       name: user.name,
       missedExamType,
       missedExamDate,
-      semester,
-      section,
+      semester: normalizedSemester,
+      section: normalizedSection,
       department,
       reason,
       courses: fixedCourses,
@@ -464,6 +467,7 @@ export const getMyApplication = async (req, res) => {
     let application = await StudentApplication.findOne({
       user: req.user.id
     })
+      .sort({ createdAt: -1 })
       .populate("user", "name userID email role department profileImage designation")
       .populate("approvedByAuthority", "name userID email role department designation")
       .populate("headRecommendation.recommendedBy", "name userID designation")
@@ -819,7 +823,19 @@ export const updateApplicationStatus = async (req, res) => {
     // Dispatch emails and Google Sheet sync asynchronously after DB save so response is instant
     if (recommendationEmailPayload || shouldSyncAuthoritySheet || statusChanged) {
       const appIdForBg = application._id;
-      const studentIdForSheet = application.studentId;
+      const sheetSyncAppPayload = {
+        studentId: application.studentId,
+        missedExamType: application.missedExamType,
+        semester: application.semester,
+        department: application.department,
+        name: application.name,
+        section: application.section,
+        courses: application.courses,
+        reason: application.reason,
+        createdAt: application.createdAt,
+        missedExamDate: application.missedExamDate,
+        authorityStatus: application.authorityStatus,
+      };
       const authStatusForSheet = application.authorityStatus;
       const userIdForMail = loggedUser._id;
 
@@ -829,7 +845,7 @@ export const updateApplicationStatus = async (req, res) => {
           jobs.push(notifyControllerOfRecommendation(recommendationEmailPayload));
         }
         if (shouldSyncAuthoritySheet) {
-          jobs.push(syncAuthorityStatusToSheet(studentIdForSheet, authStatusForSheet));
+          jobs.push(syncAuthorityStatusToSheet(sheetSyncAppPayload, authStatusForSheet));
         }
         if (statusChanged) {
           jobs.push(
@@ -906,6 +922,7 @@ export const downloadAdmitCard = async (req, res) => {
     const application = await StudentApplication.findOne({
       user: req.user.id
     })
+      .sort({ createdAt: -1 })
       .populate(
         "user",
         "name userID email department profileImage"
