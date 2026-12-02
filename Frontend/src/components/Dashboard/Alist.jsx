@@ -132,6 +132,7 @@ const AList = () => {
 
         <div className="table-wrapper glass">
           <DataTable
+            keyField="_id"
             columns={columns}
             data={filteredStudents}
             progressPending={loading}

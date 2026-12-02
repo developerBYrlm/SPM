@@ -39,6 +39,12 @@ const UpdateMissedExam = () => {
 
         const app = res.data.application;
 
+        if (!app) {
+          toast.info("No application found to update.");
+          navigate("/student-dashboard");
+          return;
+        }
+
         if (app.authorityStatus === "Approved") {
           setIsLocked(true);
           toast.warning(

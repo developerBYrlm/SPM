@@ -1,11 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 
 const Avatar = ({ src, alt = "User", className = "student-image" }) => {
-  const [hasError, setHasError] = useState(false);
-
-  useEffect(() => {
-    setHasError(false);
-  }, [src]);
+  const [failedSrc, setFailedSrc] = useState(null);
+  const hasError = Boolean(src && failedSrc === src);
 
   if (!src || hasError) {
     return (
@@ -20,7 +17,7 @@ const Avatar = ({ src, alt = "User", className = "student-image" }) => {
       src={src}
       alt={alt}
       className={className}
-      onError={() => setHasError(true)}
+      onError={() => setFailedSrc(src)}
     />
   );
 };

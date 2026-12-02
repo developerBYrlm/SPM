@@ -28,11 +28,12 @@ const MyApplication = () => {
         );
 
         if (res.data.success) {
-          const applicationData = res.data.application;
+          const applicationData = res.data.application || null;
           setApp(applicationData);
 
           // If student has attended 5+ special exams and authority has not granted permission yet, show red warning popup
           if (
+            applicationData &&
             applicationData.requiresSpecialPermission &&
             !applicationData.specialPermissionGranted
           ) {

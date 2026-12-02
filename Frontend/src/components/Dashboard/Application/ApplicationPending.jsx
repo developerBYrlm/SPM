@@ -88,7 +88,7 @@ const ApplicationPending = () => {
         !app.requiresSpecialPermission || app.specialPermissionGranted === true
     )
     .filter((app) =>
-      app.studentId.toLowerCase().includes(search.toLowerCase())
+      (app.studentId || "").toLowerCase().includes(search.toLowerCase())
     );
 
   const columns = [
@@ -207,6 +207,7 @@ const ApplicationPending = () => {
 
         <div className="table-wrapper glass">
           <DataTable
+            keyField="_id"
             columns={columns}
             data={filteredApplications}
             progressPending={loading}

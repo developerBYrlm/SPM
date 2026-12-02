@@ -38,7 +38,7 @@ export const getLatestRoutine = async (req, res) => {
     try {
         const routine = await Routine.findOne().sort({ uploadDate: -1 });
         if (!routine) {
-            return res.status(404).json({ success: false, error: "No routine found" });
+            return res.status(200).json({ success: true, routine: null });
         }
         res.status(200).json({ success: true, routine });
     } catch (err) {

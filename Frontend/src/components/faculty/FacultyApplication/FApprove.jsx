@@ -159,6 +159,7 @@ const FApprove = () => {
 
         <div className="table-wrapper glass">
           <DataTable
+            keyField="_id"
             columns={columns}
             data={filteredApplications}
             progressPending={loading}

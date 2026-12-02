@@ -475,9 +475,9 @@ export const getMyApplication = async (req, res) => {
       .populate("deanRecommendation.recommendedBy", "name userID designation");
 
     if (!application) {
-      return res.status(404).json({
-        success: false,
-        error: "Application not found"
+      return res.status(200).json({
+        success: true,
+        application: null
       });
     }
 

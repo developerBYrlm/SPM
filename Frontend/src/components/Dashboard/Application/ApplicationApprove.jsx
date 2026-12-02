@@ -84,7 +84,7 @@ const ApplicationApprove = () => {
     })
     .filter((app) => app.authorityStatus === "Approved")
     .filter((app) =>
-      app.studentId.toLowerCase().includes(search.toLowerCase())
+      (app.studentId || "").toLowerCase().includes(search.toLowerCase())
     );
 
   const columns = [
@@ -203,6 +203,7 @@ const ApplicationApprove = () => {
 
         <div className="table-wrapper glass">
           <DataTable
+            keyField="_id"
             columns={columns}
             data={filteredApplications}
             progressPending={loading}

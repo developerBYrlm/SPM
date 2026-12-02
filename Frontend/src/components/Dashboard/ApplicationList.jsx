@@ -43,7 +43,7 @@ const ApplicationList = () => {
       );
     })
 
-    .filter((app) => app.studentId.toLowerCase().includes(search.toLowerCase())
+    .filter((app) => (app.studentId || "").toLowerCase().includes(search.toLowerCase())
 
     );
 
@@ -242,6 +242,7 @@ const ApplicationList = () => {
         </div>
         <div className="table-wrapper glass">
           <DataTable
+            keyField="_id"
             columns={columns}
             data={filteredApplications}
             progressPending={loading}

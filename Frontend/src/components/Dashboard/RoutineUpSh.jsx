@@ -14,7 +14,7 @@ const RoutineUpsh = () => {
   const fetchRoutine = async () => {
     try {
       const res = await axios.get(`${API_BASE_URL}/api/routine/latest`);
-      if (res.data.success) setLatestRoutine(res.data.routine);
+      if (res.data.success) setLatestRoutine(res.data.routine || null);
     } catch (err) {
       console.error(err);
       setLatestRoutine(null);
@@ -126,7 +126,12 @@ const RoutineUpsh = () => {
 
             {/* Show routine PDF */}
             <div className="pdf-viewer-frame">
-              {`${API_BASE_URL}/uploads/routines/${latestRoutine.filename}`}
+              <iframe
+                src={`${API_BASE_URL}/uploads/routines/${latestRoutine.filename}`}
+                width="100%"
+                height="600px"
+                title="Exam Routine"
+              />
             </div>
           </div>
         )}
